@@ -245,6 +245,13 @@
       transition: border-color 0.3s;
     }
 
+    .braille-container { flex-wrap: wrap; justify-content: center; }
+    .xbox-hint { text-align: center; color: var(--warning); }
+    .xbox-hint[hidden] { display: none; }
+    .xbox-compass { display: grid; grid-template-columns: repeat(3, 28px); gap: 3px; justify-content: center; margin: 6px 0; }
+    .xbox-compass span { border-radius: 5px; color: var(--text-muted); padding: 3px; }
+    .xbox-compass .selected { background: var(--warning); color: #0f172a; font-weight: bold; }
+
     .braille-cell.revealed {
       border-style: solid;
       border-color: var(--warning);
@@ -541,6 +548,16 @@
               <div class="dot" data-dot="5" title="Dot 5"></div>
               <div class="dot" data-dot="3" title="Dot 3"></div>
               <div class="dot" data-dot="6" title="Dot 6"></div>
+            </div>
+            <div id="xbox-hint" class="xbox-hint" hidden role="status">
+              <strong>Xbox</strong>
+              <div class="xbox-compass" aria-hidden="true">
+                <span data-direction="7">↖</span><span data-direction="0">↑</span><span data-direction="1">↗</span>
+                <span data-direction="6">←</span><span>✚</span><span data-direction="2">→</span>
+                <span data-direction="5">↙</span><span data-direction="4">↓</span><span data-direction="3">↘</span>
+              </div>
+              <div id="xbox-combination"></div>
+              <small>D-pad / left stick<br>Release to type</small>
             </div>
           </div>
         </div>
@@ -1345,14 +1362,31 @@
       document.querySelectorAll('.braille-cell').forEach(cell => cell.classList.remove('revealed'));
       document.querySelectorAll('.braille-cell .dot').forEach(dot => dot.classList.remove('active'));
 
+      document.getElementById('xbox-hint').hidden = true;
+
       // Reset the hint message
       const banner = document.getElementById('hint-banner');
       banner.className = 'hint-banner';
       banner.innerHTML = isPairMode ? 'Type the two letters normally or with Braille chords' : 'Type the letter normally or use its Braille combination';
     }
 
+    // Same clockwise mapping as xbox/xbox_keyboard.py (LB = L1, LT = L2).
+    function revealXboxHint(letter) {
+      const index = ALPHABET.indexOf(letter);
+      const hint = document.getElementById('xbox-hint');
+      hint.hidden = index < 0;
+      if (index < 0) return;
+      const directions = ['Up', 'Up-right', 'Right', 'Down-right', 'Down', 'Down-left', 'Left', 'Up-left'];
+      const modifiers = ['', 'L1 (LB) + ', 'L2 (LT) + ', 'L1 (LB) + L2 (LT) + '];
+      document.getElementById('xbox-combination').textContent = modifiers[Math.floor(index / 8)] + directions[index % 8];
+      hint.querySelectorAll('[data-direction]').forEach(el => {
+        el.classList.toggle('selected', Number(el.dataset.direction) === index % 8);
+      });
+    }
+
     // Show the correct combination only after an error
     function revealBrailleHint(targetChar, wrongChar) {
+      revealXboxHint(targetChar);
       const activeDots = BRAILLE_DOTS[targetChar] || [];
       const activeKeys = keysForDots(activeDots);
       document.querySelectorAll('.braille-cell').forEach(cell => cell.classList.add('revealed'));
@@ -1424,6 +1458,7 @@
       pairPosition++;
       learningPromptAt = performance.now();
       if (pairPosition < target.length) {
+        document.getElementById('xbox-hint').hidden = true;
         document.getElementById('hint-banner').innerHTML = `First letter correct. Now type <b>"${target[1].toUpperCase()}"</b>`;
         return;
       }

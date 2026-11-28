@@ -24,7 +24,9 @@
 <h2>Accesso privato</h2>
 <form id="login">
 <label>Email<input id="email" type="email" autocomplete="username" required></label>
-<button id="entra" type="submit">Inviami il link di accesso</button>
+<label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+<button id="entra" type="submit">Accedi</button>
+<button id="link-accesso" type="button">Primo accesso o password dimenticata: inviami un link</button>
 </form>
 <p class="secondario">Solo per l'account già predisposto. Nessuna registrazione pubblica.</p>
 </section>
@@ -35,6 +37,12 @@
 <button id="aggiorna" type="button">Aggiorna</button>
 <button id="esci" type="button">Esci</button>
 </nav>
+<details><summary>Imposta o cambia password</summary>
+<form id="cambia-password">
+<label>Nuova password (almeno 12 caratteri)<input id="nuova-password" type="password" autocomplete="new-password" minlength="12" required></label>
+<label>Ripeti la password<input id="conferma-password" type="password" autocomplete="new-password" minlength="12" required></label>
+<button id="salva-password" type="submit">Salva password</button>
+</form></details>
 <p id="data" class="secondario"></p>
 <div class="barra"><input id="ricerca" type="search" aria-label="Cerca per titolo" placeholder="Cerca per titolo…"><button id="copia" type="button">Copia lista filtrata</button></div>
 <p id="conteggio"></p>
@@ -58,6 +66,7 @@ function chiudiLocale() {
   epoca++; clearTimeout(timer); sessione = null; snapshot = null; eventi = []; incerti.clear(); invii.clear();
   try { sessionStorage.removeItem('cine-sessione'); } catch (_) {}
   $('lista').replaceChildren(); $('data').textContent = ''; $('conteggio').textContent = ''; $('pagina').textContent = '';
+  $('cambia-password').reset(); $('password').value = '';
   $('privato').hidden = true; $('accesso').hidden = false;
 }
 function salvaSessione(s) {
@@ -214,10 +223,31 @@ async function copia() {
 $('login').onsubmit = async e => {
   e.preventDefault(); if ($('entra').disabled) return; pulisciErrore(); $('entra').disabled = true;
   try {
-    await risposta(await rete(base+'/auth/v1/otp?redirect_to='+encodeURIComponent(location.origin+location.pathname),{method:'POST',headers:{apikey:chiave,'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),create_user:false})}));
-    messaggio('Controlla la posta e apri il link di accesso su questo dispositivo.');
+    const s = await auth('password',{email:$('email').value.trim(),password:$('password').value});
+    epoca++; salvaSessione(s); $('password').value = ''; await carica();
   }
   catch(e) { errore(e); } finally { $('entra').disabled = false; }
+};
+$('link-accesso').onclick = async () => {
+  if (!$('email').reportValidity()) return;
+  $('link-accesso').disabled = true; pulisciErrore();
+  try {
+    await risposta(await rete(base+'/auth/v1/otp?redirect_to='+encodeURIComponent(location.origin+location.pathname),{method:'POST',headers:{apikey:chiave,'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),create_user:false})}));
+    messaggio('Controlla la posta e apri il link. Poi puoi impostare la password dalla pagina.');
+  } catch(e) { errore(e); } finally { $('link-accesso').disabled = false; }
+};
+$('cambia-password').onsubmit = async e => {
+  e.preventDefault(); if ($('salva-password').disabled) return; pulisciErrore();
+  const password = $('nuova-password').value;
+  if (password.length < 12 || password !== $('conferma-password').value) {
+    errore(new Error('Usa almeno 12 caratteri e ripeti la stessa password.')); return;
+  }
+  $('salva-password').disabled = true;
+  try {
+    await aggiornaToken();
+    await risposta(await rete(base+'/auth/v1/user',{method:'PUT',headers:{apikey:chiave,Authorization:'Bearer '+sessione.access_token,'Content-Type':'application/json'},body:JSON.stringify({password})}));
+    $('cambia-password').reset(); messaggio('Password salvata. Dai prossimi accessi puoi usare email e password.');
+  } catch(e) { errore(e); } finally { $('salva-password').disabled = false; }
 };
 $('esci').onclick = async () => {
   const token = sessione?.access_token; chiudiLocale(); messaggio('Disconnesso su questa scheda.'); pulisciErrore();

@@ -34,7 +34,7 @@
 <nav aria-label="Sezioni">
 <button id="consigli" type="button" aria-pressed="true">Consigli</button>
 <button id="profilo" type="button" aria-pressed="false">Profilo</button>
-<button id="aggiorna" type="button">Aggiorna</button>
+<button id="aggiorna" type="button" title="Rilegge consigli e voti da Supabase, senza generare nuovi consigli">Aggiorna dati</button>
 <button id="esci" type="button">Esci</button>
 </nav>
 <details><summary>Imposta o cambia password</summary>
@@ -45,6 +45,7 @@
 </form></details>
 <p id="data" class="secondario"></p>
 <div class="barra"><input id="ricerca" type="search" aria-label="Cerca per titolo" placeholder="Cerca per titolo…"><button id="copia" type="button">Copia lista filtrata</button></div>
+<label><input id="mostra-valutati" type="checkbox"> Mostra già valutati o visti</label>
 <p id="conteggio"></p>
 <section id="lista" aria-label="Film"></section>
 <nav aria-label="Paginazione"><button id="prima" type="button">Precedente</button><span id="pagina"></span><button id="dopo" type="button">Successiva</button></nav>
@@ -121,7 +122,13 @@ function ultimi(righe) {
 }
 function filtrati() {
   const q = $('ricerca').value.trim().toLocaleLowerCase('it');
-  return (snapshot?.[sezione] || []).filter(f => String(f.titolo || '').toLocaleLowerCase('it').includes(q));
+  // Un successivo «watchlist» non cancella il fatto che il film sia già stato visto o votato.
+  const valutati = new Set([...(snapshot?.feedback || []), ...eventi]
+    .filter(e => ['rated','seen','liked','loved','disliked','neutral','not_interested','veto'].includes(e.event))
+    .map(e => Number(e.tmdb_id)));
+  return (snapshot?.[sezione] || []).filter(f =>
+    ($('mostra-valutati').checked || !valutati.has(Number(f.tmdb_id))) &&
+    String(f.titolo || '').toLocaleLowerCase('it').includes(q));
 }
 function provider(f) {
   return (Array.isArray(f.providers) ? f.providers : []).map(p => typeof p === 'string' ? p : (p?.nome || p?.provider_name || p?.name || '')).filter(Boolean).sort((a,b)=>a.localeCompare(b,'it')).join(', ');
@@ -256,6 +263,7 @@ $('esci').onclick = async () => {
 };
 for (const nome of ['consigli','profilo']) $(nome).onclick = () => { sezione = nome; pagina = 1; disegna(); };
 $('ricerca').oninput = () => { pagina = 1; disegna(); };
+$('mostra-valutati').onchange = () => { pagina = 1; disegna(); };
 $('prima').onclick = () => { pagina--; disegna(); }; $('dopo').onclick = () => { pagina++; disegna(); };
 $('aggiorna').onclick = carica; $('copia').onclick = copia;
 (async () => {

@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>CineProfilo</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#11151e;color:#edf0f7}body{max-width:1100px;margin:auto;padding:24px}h1{margin-bottom:8px}button,input{font:inherit;padding:10px;border:1px solid #667086;border-radius:7px;background:#202939;color:inherit}button{cursor:pointer}button:hover{background:#334462}button:disabled{opacity:.5;cursor:wait}button[aria-pressed=true]{background:#345e86;border-color:#9dcfff}input{max-width:100%;box-sizing:border-box}label{display:block;margin:12px 0}label input{display:block;width:100%;margin-top:5px}form{max-width:360px}nav,.barra,.azioni{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:16px 0}.barra input{flex:1;min-width:180px}article{border:1px solid #3b465b;border-radius:12px;padding:18px;margin:16px 0;display:flow-root}article img{width:110px;float:left;margin:0 18px 12px 0;border-radius:6px}article h2{margin:0 0 8px;font-size:1.25rem}p{line-height:1.5;white-space:pre-wrap}.secondario{color:#bac5d8}#errore{color:#ffd0ca;border-left:3px solid #ff8c80;padding:12px;white-space:pre-wrap}#stato{min-height:1.5em}[hidden]{display:none!important}footer{margin-top:30px;color:#bac5d8;font-size:.85rem}a{color:#a7cfff}
+</style>
+<!-- Configurazione pubblica, accanto a questa pagina:
+     window.CINE_CONFIG = {url: "https://PROGETTO.supabase.co", anonKey: "CHIAVE_PUBBLICA"};
+     Mai usare service_role. Abilitare RLS: snapshot SELECT e feedback SELECT/INSERT
+     esclusivamente per l'utente autorizzato. Nessuna policy per anon.
+     GitHub Pages ospita solo il client: la protezione reale dipende dalle policy.
+-->
+<script src="film-config.js"></script>
+</head>
+<body>
+<h1>CineProfilo</h1>
+<p id="stato" role="status" aria-live="polite"></p>
+<p id="errore" role="alert" hidden></p>
+<section id="accesso">
+<h2>Accesso privato</h2>
+<form id="login">
+<label>Email<input id="email" type="email" autocomplete="username" required></label>
+<button id="entra" type="submit">Inviami il link di accesso</button>
+</form>
+<p class="secondario">Solo per l'account già predisposto. Nessuna registrazione pubblica.</p>
+</section>
+<main id="privato" hidden>
+<nav aria-label="Sezioni">
+<button id="consigli" type="button" aria-pressed="true">Consigli</button>
+<button id="profilo" type="button" aria-pressed="false">Profilo</button>
+<button id="aggiorna" type="button">Aggiorna</button>
+<button id="esci" type="button">Esci</button>
+</nav>
+<p id="data" class="secondario"></p>
+<div class="barra"><input id="ricerca" type="search" aria-label="Cerca per titolo" placeholder="Cerca per titolo…"><button id="copia" type="button">Copia lista filtrata</button></div>
+<p id="conteggio"></p>
+<section id="lista" aria-label="Film"></section>
+<nav aria-label="Paginazione"><button id="prima" type="button">Precedente</button><span id="pagina"></span><button id="dopo" type="button">Successiva</button></nav>
+</main>
+<footer>Client statico · accesso e dati tramite Supabase</footer>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const ETICHETTE = {liked:'Mi piace',loved:'Adorato',disliked:'Non piaciuto',not_interested:'Non interessa',seen:'Visto',watchlist:'Watchlist',rated:'Voto'};
+const DIMENSIONE = 12;
+let base, chiave, sessione = null, rinnovo = null, timer, epoca = 0;
+let snapshot = null, eventi = [], sezione = 'consigli', pagina = 1, caricamento = false;
+const invii = new Set(), incerti = new Map();
+function errore(e) { $('errore').textContent = e.message || String(e); $('errore').hidden = false; }
+function pulisciErrore() { $('errore').hidden = true; $('errore').textContent = ''; }
+function testo(tag, valore, classe) { const n = document.createElement(tag); n.textContent = valore == null ? '' : String(valore); if (classe) n.className = classe; return n; }
+function messaggio(t) { $('stato').textContent = t; }
+function chiudiLocale() {
+  epoca++; clearTimeout(timer); sessione = null; snapshot = null; eventi = []; incerti.clear(); invii.clear();
+  try { sessionStorage.removeItem('cine-sessione'); } catch (_) {}
+  $('lista').replaceChildren(); $('data').textContent = ''; $('conteggio').textContent = ''; $('pagina').textContent = '';
+  $('privato').hidden = true; $('accesso').hidden = false;
+}
+function salvaSessione(s) {
+  if (!s.access_token || !s.refresh_token) throw new Error('Risposta di autenticazione incompleta.');
+  sessione = {access_token:s.access_token,refresh_token:s.refresh_token,expires_at:s.expires_at || Date.now()/1000 + Number(s.expires_in || 3600)};
+  // sessionStorage limita la persistenza alla scheda: nessuna password viene salvata.
+  try { sessionStorage.setItem('cine-sessione', JSON.stringify(sessione)); } catch (_) {}
+  clearTimeout(timer);
+  timer = setTimeout(() => { aggiornaToken().catch(errore); }, Math.max(1000, (sessione.expires_at*1000-Date.now()-60000)));
+}
+async function risposta(r) {
+  const corpo = await r.text(); let dati;
+  try { dati = corpo ? JSON.parse(corpo) : null; } catch (_) { throw new Error('Risposta Supabase non valida (HTTP '+r.status+').'); }
+  if (!r.ok) throw new Error('Supabase HTTP '+r.status+': '+ (dati?.msg || dati?.message || dati?.error_description || dati?.error || 'richiesta rifiutata'));
+  return dati;
+}
+async function rete(url, opzioni) {
+  const controller = new AbortController(), scadenza = setTimeout(() => controller.abort(), 20000);
+  try { return await fetch(url, {...opzioni,signal:controller.signal,cache:'no-store'}); }
+  catch(e) { throw new Error(e.name === 'AbortError' ? 'Tempo di attesa scaduto. Verifica la connessione.' : 'Errore di rete. Verifica connessione e configurazione CORS.'); }
+  finally { clearTimeout(scadenza); }
+}
+async function auth(tipo, corpo) {
+  return risposta(await rete(base+'/auth/v1/token?grant_type='+tipo,{method:'POST',headers:{apikey:chiave,'Content-Type':'application/json'},body:JSON.stringify(corpo)}));
+}
+async function aggiornaToken() {
+  if (rinnovo) return rinnovo;
+  if (!sessione) throw new Error('Accedi per continuare.');
+  const corrente = epoca, token = sessione.refresh_token;
+  rinnovo = (async () => {
+    try { const s = await auth('refresh_token',{refresh_token:token}); if (corrente !== epoca) throw new Error('Sessione terminata.'); salvaSessione(s); }
+    catch(e) { if (corrente === epoca) { chiudiLocale(); messaggio('Sessione scaduta: accedi nuovamente.'); } throw e; }
+    finally { rinnovo = null; }
+  })();
+  return rinnovo;
+}
+async function api(percorso, opzioni = {}, riprova = true) {
+  const corrente = epoca;
+  if (!sessione) throw new Error('Accedi per continuare.');
+  if (sessione.expires_at*1000 < Date.now()+30000) await aggiornaToken();
+  if (corrente !== epoca || !sessione) throw new Error('Sessione terminata.');
+  const r = await rete(base+'/rest/v1/'+percorso,{...opzioni,headers:{apikey:chiave,Authorization:'Bearer '+sessione.access_token,'Content-Type':'application/json',...opzioni.headers}});
+  if (corrente !== epoca) throw new Error('Sessione terminata.');
+  if (r.status === 401 && riprova) { await aggiornaToken(); return api(percorso,opzioni,false); }
+  return risposta(r);
+}
+function ultimi(righe) {
+  const m = new Map();
+  // L'ordine stabile conserva la precedenza del registro REST sullo snapshot a parità di timestamp.
+  for (const r of [...righe].sort((a,b) => Date.parse(a.ts)-Date.parse(b.ts))) m.set(Number(r.tmdb_id),r);
+  return m;
+}
+function filtrati() {
+  const q = $('ricerca').value.trim().toLocaleLowerCase('it');
+  return (snapshot?.[sezione] || []).filter(f => String(f.titolo || '').toLocaleLowerCase('it').includes(q));
+}
+function provider(f) {
+  return (Array.isArray(f.providers) ? f.providers : []).map(p => typeof p === 'string' ? p : (p?.nome || p?.provider_name || p?.name || '')).filter(Boolean).sort((a,b)=>a.localeCompare(b,'it')).join(', ');
+}
+function posterSicuro(valore) {
+  if (typeof valore !== 'string' || !valore) return null;
+  try {
+    const u = new URL(valore.startsWith('/') ? 'https://image.tmdb.org/t/p/w342'+valore : valore);
+    return u.protocol === 'https:' && u.hostname === 'image.tmdb.org' ? u.href : null;
+  } catch (_) { return null; }
+}
+function disegna() {
+  if (!sessione || !snapshot) return;
+  const film = filtrati(), totale = Math.max(1,Math.ceil(film.length/DIMENSIONE)); pagina = Math.min(pagina,totale);
+  const giudizi = ultimi([...(snapshot.feedback || []),...eventi]);
+  $('lista').replaceChildren(); $('conteggio').textContent = film.length+' titoli'; $('pagina').textContent = pagina+' / '+totale;
+  $('prima').disabled = pagina <= 1; $('dopo').disabled = pagina >= totale; $('copia').disabled = !film.length;
+  $('consigli').setAttribute('aria-pressed',sezione === 'consigli'); $('profilo').setAttribute('aria-pressed',sezione === 'profilo');
+  for (const f of film.slice((pagina-1)*DIMENSIONE,pagina*DIMENSIONE)) {
+    const articolo = document.createElement('article'), src = posterSicuro(f.poster);
+    if (src) { const img = document.createElement('img'); img.src = src; img.alt = 'Locandina di '+f.titolo; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; articolo.append(img); }
+    articolo.append(testo('h2',(sezione === 'consigli' && f.rank != null ? f.rank+'. ' : '')+String(f.titolo || 'Senza titolo')+(f.anno ? ' ('+f.anno+')' : '')));
+    if (f.voto != null) articolo.append(testo('p','Voto TMDB: '+f.voto,'secondario'));
+    if (f.tier != null && sezione === 'profilo') articolo.append(testo('p','Livello: '+f.tier,'secondario'));
+    if (f.trama) articolo.append(testo('p',f.trama));
+    if (f.motivazione) articolo.append(testo('p',f.motivazione));
+    const piattaforme = provider(f); if (piattaforme) articolo.append(testo('p','Piattaforme: '+piattaforme,'secondario'));
+    const ultimo = giudizi.get(Number(f.tmdb_id));
+    const stelle = ultimo?.event === 'rated' && Number.isInteger(ultimo.rating) && ultimo.rating >= 1 && ultimo.rating <= 5 ? ultimo.rating : null;
+    articolo.append(testo('p',ultimo ? 'Ultimo giudizio: '+(ETICHETTE[ultimo.event] || ultimo.event)+(stelle ? ' '+stelle+'/5' : '') : 'Nessun giudizio'));
+    const azioni = testo('div','','azioni');
+    for (const [ev,etichetta] of Object.entries(ETICHETTE).filter(([ev]) => ev !== 'rated')) {
+      const b = testo('button',etichetta); b.type = 'button'; b.disabled = invii.has(Number(f.tmdb_id)); b.setAttribute('aria-pressed',ultimo?.event === ev); b.onclick = () => invia(f,ev,null); azioni.append(b);
+    }
+    articolo.append(azioni);
+    const voti = testo('div','','azioni'); voti.setAttribute('aria-label','Voto da una a cinque stelle');
+    for (let i=1;i<=5;i++) { const b = testo('button','★'.repeat(i)); b.type = 'button'; b.setAttribute('aria-label',i+' stelle'); b.setAttribute('aria-pressed',stelle === i); b.disabled = invii.has(Number(f.tmdb_id)); b.onclick = () => invia(f,'rated',i); voti.append(b); }
+    articolo.append(voti); $('lista').append(articolo);
+  }
+  if (!film.length) $('lista').append(testo('p','Nessun titolo trovato.'));
+}
+async function carica() {
+  if (caricamento) return;
+  caricamento = true; $('aggiorna').disabled = true; pulisciErrore(); messaggio('Caricamento…'); const corrente = epoca;
+  try {
+    const [righe,registro] = await Promise.all([api('cine_snapshot?id=eq.1&select=payload'),leggiFeedback()]);
+    if (corrente !== epoca) return;
+    const p = righe?.[0]?.payload;
+    if (!p || !Array.isArray(p.consigli) || !Array.isArray(p.profilo) || !Array.isArray(p.feedback)) throw new Error('Snapshot id=1 assente o formato payload non valido.');
+    snapshot = p; eventi = registro;
+    snapshot.consigli = [...p.consigli].sort((a,b)=>(a.rank ?? Infinity)-(b.rank ?? Infinity));
+    $('data').textContent = 'Aggiornato: '+String(p.aggiornato || 'non disponibile');
+    $('accesso').hidden = true; $('privato').hidden = false; disegna(); messaggio('Dati caricati.');
+  } catch(e) { if (corrente === epoca) { errore(e); messaggio('Caricamento non riuscito.'); } }
+  finally { caricamento = false; $('aggiorna').disabled = false; }
+}
+async function leggiFeedback() {
+  const tutte = []; let offset = 0;
+  // Pagine piccole evitano il limite predefinito PostgREST di 1000 righe.
+  while (true) {
+    const lotto = await api('cine_feedback?select=id,tmdb_id,event,rating,run_id,ts&order=ts.asc,id.asc&limit=500&offset='+offset);
+    if (!Array.isArray(lotto)) throw new Error('Registro feedback non valido.');
+    tutte.push(...lotto); if (!lotto.length) return tutte; offset += lotto.length;
+  }
+}
+async function invia(f,event,rating) {
+  const id = Number(f.tmdb_id); if (invii.has(id)) return;
+  if (!Number.isSafeInteger(id) || id <= 0) { errore(new Error('ID TMDB non valido.')); return; }
+  invii.add(id); pulisciErrore(); disegna(); const corrente = epoca;
+  try {
+    if (!crypto.randomUUID) throw new Error('Serve un browser moderno in HTTPS per generare gli ID dei feedback.');
+    const firma = JSON.stringify([id,event,rating,f.run_id ?? null]);
+    let tentativo = incerti.get(id);
+    if (tentativo && tentativo.firma !== firma) throw new Error('Invio precedente incerto: ripeti lo stesso giudizio prima di cambiarlo.');
+    if (!tentativo) { tentativo = {firma,riga:{id:crypto.randomUUID(),tmdb_id:id,event,rating,run_id:f.run_id ?? null}}; incerti.set(id,tentativo); }
+    // Lo stesso UUID rende sicuro riprovare anche se il server ha salvato ma la risposta si è persa.
+    await api('cine_feedback?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify(tentativo.riga)});
+    const registro = await leggiFeedback();
+    if (corrente !== epoca) return;
+    if (!registro.some(r => r.id === tentativo.riga.id)) throw new Error('Feedback non confermato in lettura: verifica le policy Supabase e riprova.');
+    eventi = registro; incerti.delete(id); messaggio('Giudizio salvato.');
+  } catch(e) { if (corrente === epoca) errore(new Error(e.message+' Nessun nuovo invio automatico; puoi riprovare lo stesso giudizio.')); }
+  finally { if (corrente === epoca) { invii.delete(id); disegna(); } }
+}
+async function copia() {
+  pulisciErrore();
+  const valore = filtrati().map(f => String(f.titolo || '')+(f.anno ? ' ('+f.anno+')' : '')+(f.voto != null ? ' — TMDB '+f.voto : '')+(provider(f) ? ' — '+provider(f) : '')).join('\n');
+  try {
+    try { if (!navigator.clipboard?.writeText) throw new Error(); await navigator.clipboard.writeText(valore); }
+    catch (_) {
+      const area = document.createElement('textarea'); area.value = valore; area.style.position = 'fixed'; area.style.opacity = '0'; document.body.append(area);
+      const precedente = document.activeElement;
+      try { area.focus(); area.select(); if (!document.execCommand('copy')) throw new Error('Copia non disponibile: il browser ha negato l’accesso agli appunti.'); }
+      finally { area.remove(); precedente?.focus(); }
+    }
+    messaggio('Lista filtrata copiata (tutte le pagine).');
+  } catch(e) { errore(e); }
+}
+$('login').onsubmit = async e => {
+  e.preventDefault(); if ($('entra').disabled) return; pulisciErrore(); $('entra').disabled = true;
+  try {
+    await risposta(await rete(base+'/auth/v1/otp?redirect_to='+encodeURIComponent(location.origin+location.pathname),{method:'POST',headers:{apikey:chiave,'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),create_user:false})}));
+    messaggio('Controlla la posta e apri il link di accesso su questo dispositivo.');
+  }
+  catch(e) { errore(e); } finally { $('entra').disabled = false; }
+};
+$('esci').onclick = async () => {
+  const token = sessione?.access_token; chiudiLocale(); messaggio('Disconnesso su questa scheda.'); pulisciErrore();
+  try { if (token) await risposta(await rete(base+'/auth/v1/logout',{method:'POST',headers:{apikey:chiave,Authorization:'Bearer '+token}})); }
+  catch(e) { errore(new Error('Sessione rimossa dal browser, ma revoca sul server non riuscita: '+e.message)); }
+};
+for (const nome of ['consigli','profilo']) $(nome).onclick = () => { sezione = nome; pagina = 1; disegna(); };
+$('ricerca').oninput = () => { pagina = 1; disegna(); };
+$('prima').onclick = () => { pagina--; disegna(); }; $('dopo').onclick = () => { pagina++; disegna(); };
+$('aggiorna').onclick = carica; $('copia').onclick = copia;
+(async () => {
+  try {
+    const c = window.CINE_CONFIG;
+    if (!c || typeof c.url !== 'string' || typeof c.anonKey !== 'string' || !c.anonKey.trim()) throw new Error('Configurazione mancante: crea film-config.js con window.CINE_CONFIG={url,anonKey} (solo chiave pubblica).');
+    const u = new URL(c.url);
+    if (u.protocol !== 'https:' || u.username || u.password || u.search || u.hash || (u.pathname !== '/' && u.pathname !== '')) throw new Error('CINE_CONFIG.url deve essere l’origine HTTPS del progetto Supabase.');
+    base = u.origin; chiave = c.anonKey;
+    const ritorno = new URLSearchParams(location.hash.slice(1));
+    if (ritorno.has('access_token') && ritorno.has('refresh_token')) {
+      salvaSessione({access_token:ritorno.get('access_token'),refresh_token:ritorno.get('refresh_token'),expires_in:Number(ritorno.get('expires_in') || 3600)});
+      history.replaceState(null, '', location.pathname+location.search);
+    } else if (ritorno.has('error_description')) {
+      const descrizione = ritorno.get('error_description');
+      history.replaceState(null, '', location.pathname+location.search);
+      throw new Error(descrizione);
+    }
+    let salvata; try { salvata = JSON.parse(sessionStorage.getItem('cine-sessione')); } catch (_) { sessionStorage.removeItem('cine-sessione'); }
+    if (salvata?.refresh_token && salvata?.access_token) { sessione = salvata; await aggiornaToken(); await carica(); }
+    else messaggio('Accedi per leggere i tuoi film.');
+  } catch(e) { errore(e); }
+})();
+</script>
+</body>
+</html>

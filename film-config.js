@@ -1,0 +1,1 @@
+window.CINE_CONFIG = {"url": "https://jbvjbuitfxokudiuhzam.supabase.co", "anonKey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpidmpidWl0Znhva3VkaXVoemFtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE2NzU4MDUsImV4cCI6MjA5NzI1MTgwNX0.o84lbVlnXExLRVo5IBovObpRlLQEV093H_TX83MFmDw"};

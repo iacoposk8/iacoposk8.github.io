@@ -415,6 +415,7 @@ function buildIaCatFilter() {
 		}
 	});
 	clauses.push('and(id_channel.eq.113,ia_cat.in.("Musica","Trasporti"))'); // eccezione ch113 Rivista Focus
+	clauses.push('id_channel.eq.166'); // Dragon Ball - Curiosita: eccezione dedicata ai soli filtri ia_cat
 
 	return clauses.join(',');
 }

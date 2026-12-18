@@ -661,6 +661,15 @@ function togglePlay(id, bookmark, startedByPlayButton) {
 			player.type = "youtube";
 			const startAt = typeof bookmark !== "undefined" ? parseInt(bookmark) : parseInt(item.audio_time);
 			let initialSeekPending = startAt > 0;
+			const isShort = item.is_short == 1;
+			let finished = false;
+			function finishYoutube(target) {
+				if (target !== player.obj || finished) return;
+				finished = true;
+				target.pauseVideo(); // Ferma anche gli Shorts che ripartono senza ENDED.
+				$(".playPauseIcon").removeClass("fa-pause").addClass("fa-play");
+				episode_end();
+			}
 			player.obj = new YT.Player('player_yt', {
 				width: '100%', videoId: item.url,
 				playerVars: { controls: 0, showinfo: 0, rel: 0, modestbranding: 0, start: startAt },
@@ -670,6 +679,7 @@ function togglePlay(id, bookmark, startedByPlayButton) {
 						e.target.seekTo(startAt, true);
 					},
 					'onStateChange': function(e) {
+						if (e.target !== player.obj) return;
 						player.status = e.data;
 						$("#currentStatus").html(yotubeStatus(player.status));
 						// Le registrazioni delle dirette possono ignorare il seek in onReady:
@@ -680,11 +690,27 @@ function togglePlay(id, bookmark, startedByPlayButton) {
 								e.target.seekTo(startAt, true);
 						}
 						updateProgressBar();
-						if (e.data == YT.PlayerState.ENDED) episode_end();
+						if (e.data == YT.PlayerState.ENDED) finishYoutube(e.target);
 					}
 				}
 			});
 			player.status = 2;
+			if (isShort) {
+				const target = player.obj;
+				// Non dipende da ENDED: alcuni Shorts ora passano direttamente al loop.
+				// Usa la durata reale dell'iframe, mai quella stimata nel database.
+				let previous = null;
+				const endWatch = setInterval(function() {
+					if (target !== player.obj) { clearInterval(endWatch); return; }
+					if (finished || initialSeekPending || Date.now() - (player.youtubeSeekAt || 0) < 1500 || typeof target.getPlayerState !== 'function') { previous = null; return; }
+					if (target.getPlayerState() !== YT.PlayerState.PLAYING) return;
+					const duration = target.getDuration(), current = target.getCurrentTime();
+					const wrapped = previous !== null && previous >= duration - Math.min(2, duration / 4) && current < duration / 4 && previous - current > duration / 2;
+					if (Number.isFinite(duration) && duration > 0 && (current >= duration - 0.15 || wrapped))
+						finishYoutube(target);
+					previous = current;
+				}, 100);
+			}
 		} else {
 			player.type = "audio";
 			if (item.url.indexOf(".mp4") != -1) {
@@ -1155,7 +1181,7 @@ $(".speed-btn").click(function() {
 // Seek
 $(".progress").click(function(e) {
 	const pct = (e.offsetX / $(this).width()) * 100;
-	if (player.type === "youtube") player.obj.seekTo((pct/100)*player.obj.getDuration());
+	if (player.type === "youtube") { player.youtubeSeekAt = Date.now(); player.obj.seekTo((pct/100)*player.obj.getDuration()); }
 	else if (player.obj) player.obj.currentTime = (pct/100)*player.obj.duration;
 	updateProgressBar();
 });
@@ -1163,7 +1189,7 @@ $(".progress").click(function(e) {
 // Change time buttons
 $(".changeTime").click(function() {
 	var step = { forwardsBtn:10, backwardsBtn:-10, forwardsFastBtn:60, backwardsFastBtn:-60 }[$(this).attr("id")] || 0;
-	if (player.type === "youtube") player.obj.seekTo(player.obj.getCurrentTime() + step);
+	if (player.type === "youtube") { player.youtubeSeekAt = Date.now(); player.obj.seekTo(player.obj.getCurrentTime() + step); }
 	else if (player.obj) {
 		if (player.obj.pdfViewer) { step > 0 ? $("#pdf-next").click() : $("#pdf-prev").click(); }
 		else player.obj.currentTime += step;

@@ -11,7 +11,7 @@
 <form id="login" class="bar"><label>Nome utente o email<input type="text" autocapitalize="none" autocomplete="username" required></label><label>Password<input type="password" autocomplete="current-password" required></label><button>Accedi</button><button type="button" id="forgot">Password dimenticata?</button></form>
 <form id="recover" class="bar" hidden><label class="wide">Email dell’account<input type="email" autocomplete="email" required></label><button>Invia link di recupero</button><button type="button" class="back">Torna all’accesso</button></form>
 <form id="reset" class="bar" hidden><label>Nuova password<input type="password" autocomplete="new-password" minlength="8" required></label><label>Conferma password<input type="password" autocomplete="new-password" minlength="8" required></label><button>Salva password</button><button type="button" class="back">Annulla</button></form>
-<div class="bar" hidden id="archive"><select class="wide" aria-label="Schede salvate" id="files"></select><button id="load">Apri</button><button id="save">Salva copia</button><button id="logout">Esci</button></div>
+<div class="bar" hidden id="archive"><button id="save">Salva scheda</button><button id="logout">Esci</button></div>
 <p id="msg" role="status">Accedi per visualizzare e gestire le tue schede.</p></section>
 <form id="sheet" hidden autocomplete="off"><section><h2>Profilo</h2><div class="bar">
 <label class="wide">Nome scheda<input id="title" maxlength="42" value="Allenamento"></label>
@@ -1538,13 +1538,10 @@ async function api(path,body,method=body?'POST':'GET',auth=token){
  if(!r.ok){const err=await r.json().catch(()=>({}));throw Error(err.msg||err.message||err.error_description||`Errore ${r.status}`)}
  return r.status===204?null:r.json();
 }
-async function list(){
- const files=$('files');files.replaceChildren();
- for(let offset=0;;offset+=100){
-  const items=await api(bucket+'list/strength-sheets',{prefix:uid+'/',limit:100,offset,sortBy:{column:'name',order:'desc'}});
-  for(const x of items)if(x.name.endsWith('.json'))files.add(new Option(x.name,x.name));
-  if(items.length<100)break;
- }
+async function openProfile(){
+ const items=await api(bucket+'list/strength-sheets',{prefix:uid+'/',search:'.json',limit:1,sortBy:{column:'created_at',order:'desc'}});
+ if(!items.length)return;
+ restore(await api(bucket+'authenticated/strength-sheets/'+uid+'/'+encodeURIComponent(items[0].name)));
 }
 async function run(fn){
  $('msg').textContent='Attendi…';$('cloud').inert=true;
@@ -1589,27 +1586,24 @@ $('login').onsubmit=e=>{e.preventDefault();run(async()=>{
  const email=user.includes('@')?user:user+'@strength.example.com';
  const session=await api('/auth/v1/token?grant_type=password',{email,password:form[1].value});
  if(!session.access_token||!session.user?.id)throw Error('Accesso non riuscito.');
- token=session.access_token;uid=session.user.id;form.reset();form.hidden=true;$('sheet').hidden=$('importBtn').hidden=$('archive').hidden=false;
- await list();return 'Accesso effettuato. Salva copia crea un nuovo file.';
+ token=session.access_token;uid=session.user.id;
+ try{await openProfile()}catch(err){token=uid=null;throw Error('Scheda non caricata. Riprova: '+err.message)}
+ form.reset();form.hidden=true;$('sheet').hidden=$('importBtn').hidden=$('archive').hidden=false;
 })};
 $('save').onclick=()=>{
  if(!$('sheet').reportValidity())return;
  run(async()=>{
   const p=profile(),stamp=new Date().toISOString().replace(/:/g,'-');
   const file=stamp+'_'+p.title.replace(/[^a-z0-9_-]/gi,'-').slice(0,42)+'.json';
-  await api(bucket+'strength-sheets/'+uid+'/'+file,p);await list();return 'Copia salvata.';
+  await api(bucket+'strength-sheets/'+uid+'/'+file,p);return 'Scheda salvata.';
  });
 };
-$('load').onclick=()=>run(async()=>{
- const file=$('files').value;if(!file)return 'Nessuna scheda salvata.';
- restore(await api(bucket+'authenticated/strength-sheets/'+uid+'/'+encodeURIComponent(file)));
-});
 $('logout').onclick=()=>{
  if(!confirm('Uscire? Le modifiche non salvate andranno perse.'))return;
  run(async()=>{
   const logout=api('/auth/v1/logout?scope=local',{});
   token=uid=null;$('archive').hidden=$('sheet').hidden=$('importBtn').hidden=true;
-  $('login').hidden=false;$('files').replaceChildren();$('post').replaceChildren();
+  $('login').hidden=false;$('post').replaceChildren();
   $('sheet').reset();$('rows').replaceChildren();add();
   await logout;return 'Disconnesso.';
  });

@@ -712,9 +712,28 @@
         });
 
         // --- CARICAMENTO / RENDERING ---
+        async function fetchDieta() {
+            let response = await api('/api/dieta');
+            // Una sola riprova per errori temporanei del server, solo in lettura.
+            if (response.status >= 500) {
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                response = await api('/api/dieta');
+            }
+            if (response.status >= 500) {
+                throw new Error('Il server non riesce a caricare la dieta (HTTP ' + response.status + '). Riprova tra poco.');
+            }
+            if (!response.ok || !response.headers.get('Content-Type')?.includes('application/json')) {
+                throw new Error('Risposta inattesa (HTTP ' + response.status + '). Controlla l’indirizzo del server Vercel.');
+            }
+            const data = await response.json().catch(() => null);
+            if (!Array.isArray(data?.dieta)) {
+                throw new Error('Dati della dieta non validi. Controlla l’indirizzo del server.');
+            }
+            return data;
+        }
+
         function loadDieta() {
-            api('/api/dieta')
-                .then(response => response.json())
+            fetchDieta()
                 .then(data => {
                     dieta = regroupByMeal(data.dieta || []);
                     pesoInput.value = (data.peso === null || data.peso === undefined) ? 64 : data.peso;

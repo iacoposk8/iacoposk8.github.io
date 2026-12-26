@@ -8,7 +8,9 @@
 <main>
 <header><div><small>FORZA / SIMMETRIA</small><h1>La mia scheda</h1></div><button hidden id="importBtn">Importa JSON</button><input hidden type="file" id="file" accept=".json"></header>
 <section id="cloud"><h2>Area privata</h2>
-<form id="login" class="bar"><label>Nome utente o email<input type="text" autocapitalize="none" autocomplete="username" required></label><label>Password<input type="password" autocomplete="current-password" required></label><button>Accedi</button></form>
+<form id="login" class="bar"><label>Nome utente o email<input type="text" autocapitalize="none" autocomplete="username" required></label><label>Password<input type="password" autocomplete="current-password" required></label><button>Accedi</button><button type="button" id="forgot">Password dimenticata?</button></form>
+<form id="recover" class="bar" hidden><label class="wide">Email dell’account<input type="email" autocomplete="email" required></label><button>Invia link di recupero</button><button type="button" class="back">Torna all’accesso</button></form>
+<form id="reset" class="bar" hidden><label>Nuova password<input type="password" autocomplete="new-password" minlength="8" required></label><label>Conferma password<input type="password" autocomplete="new-password" minlength="8" required></label><button>Salva password</button><button type="button" class="back">Annulla</button></form>
 <div class="bar" hidden id="archive"><select class="wide" aria-label="Schede salvate" id="files"></select><button id="load">Apri</button><button id="save">Salva copia</button><button id="logout">Esci</button></div>
 <p id="msg" role="status">Accedi per visualizzare e gestire le tue schede.</p></section>
 <form id="sheet" hidden autocomplete="off"><section><h2>Profilo</h2><div class="bar">
@@ -1531,8 +1533,8 @@ $('sheet').onsubmit=e=>{
 const SUPABASE_URL='https://jbvjbuitfxokudiuhzam.supabase.co', SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpidmpidWl0Znhva3VkaXVoemFtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE2NzU4MDUsImV4cCI6MjA5NzI1MTgwNX0.o84lbVlnXExLRVo5IBovObpRlLQEV093H_TX83MFmDw';
 let token,uid;
 const bucket='/storage/v1/object/';
-async function api(path,body){
- const r=await fetch(SUPABASE_URL+path,{method:body?'POST':'GET',headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${token||SUPABASE_ANON_KEY}`,'Content-Type':'application/json'},body:JSON.stringify(body)});
+async function api(path,body,method=body?'POST':'GET',auth=token){
+ const r=await fetch(SUPABASE_URL+path,{method,headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${auth||SUPABASE_ANON_KEY}`,'Content-Type':'application/json'},body:JSON.stringify(body)});
  if(!r.ok){const err=await r.json().catch(()=>({}));throw Error(err.msg||err.message||err.error_description||`Errore ${r.status}`)}
  return r.status===204?null:r.json();
 }
@@ -1547,6 +1549,40 @@ async function list(){
 async function run(fn){
  $('msg').textContent='Attendi…';$('cloud').inert=true;
  try{$('msg').textContent=await fn()||''}catch(err){$('msg').textContent=err.message}finally{$('cloud').inert=false}
+}
+let recoveryToken;
+function authView(id,message){
+ for(const name of ['login','recover','reset'])$(name).hidden=name!==id;
+ if(id!=='reset'){recoveryToken=null;$('reset').reset()}
+ $('msg').textContent=message;
+}
+$('forgot').onclick=()=>{
+ const email=$('login')[0].value.trim();
+ $('recover')[0].value=email.includes('@')?email:'';
+ $('login').reset();authView('recover','Inserisci l’email usata per accedere.');$('recover')[0].focus();
+};
+for(const btn of document.querySelectorAll('.back'))btn.onclick=()=>authView('login','');
+$('recover').onsubmit=e=>{e.preventDefault();run(async()=>{
+ const redirect='https://iacoposk8.github.io/strength.html';
+ await api('/auth/v1/recover?redirect_to='+encodeURIComponent(redirect),{email:$('recover')[0].value.trim()});
+ return 'Se l’account esiste, riceverai un link per impostare la nuova password. Controlla anche lo spam.';
+})};
+$('reset').onsubmit=e=>{e.preventDefault();run(async()=>{
+ const password=$('reset')[0].value;
+ if(password!==$('reset')[1].value)return 'Le password non coincidono.';
+ if(!recoveryToken)return 'Richiedi un nuovo link.';
+ await api('/auth/v1/user',{password},'PUT',recoveryToken);
+ api('/auth/v1/logout?scope=local',{},'POST',recoveryToken).catch(()=>{});
+ authView('login','');return 'Password aggiornata. Accedi con la nuova password.';
+})};
+{
+ const params=new URLSearchParams(location.hash.slice(1));
+ if(params.has('access_token')||params.has('error')||params.get('type')==='recovery'){
+  history.replaceState(null,'',location.pathname);
+  if(params.get('type')==='recovery'&&params.get('access_token')){
+   recoveryToken=params.get('access_token');authView('reset','Scegli una nuova password di almeno 8 caratteri.');
+  }else authView('login','Link non valido o scaduto. Richiedi un nuovo link con “Password dimenticata?”.');
+ }
 }
 $('login').onsubmit=e=>{e.preventDefault();run(async()=>{
  const form=$('login'),user=form[0].value.trim();

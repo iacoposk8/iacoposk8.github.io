@@ -1,0 +1,1581 @@
+<!doctype html>
+<html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forza · Schede</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f4;color:#142f32;font:16px/1.5 system-ui,sans-serif}main{max-width:980px;margin:auto;padding:28px 4% 60px}header,.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}h1,h2,p{margin:0}h1{font-size:clamp(28px,5vw,42px);letter-spacing:-.05em}h2{font-size:20px}small,label,summary{font-size:14px;font-weight:600}small,output{color:#087466}section,details{background:white;border:1px solid #dce5e2;border-radius:18px;padding:20px;margin-top:16px}button,input,select{font:inherit;border:1px solid #ccd9d6;border-radius:9px;padding:10px;min-width:0;background:white;color:inherit}input,select{display:block;width:100%;margin-top:5px;font-size:16px}input[type=checkbox]{width:22px;height:22px;accent-color:#087466;margin:14px auto 10px}button,summary{cursor:pointer}button{font-weight:600;font-size:14px}button:hover{background:#e2f5ef}button:disabled{opacity:.5}.cta{background:#09685e;color:white;border:0;padding:15px 22px;font-size:16px}.cta:hover{background:#114a46}.bar>*{flex:1 1 105px}.bar{align-items:end;margin-top:14px}.wide{flex:3 1 190px}.lift{display:grid;grid-template-columns: minmax(180px,3fr) 1fr .8fr 56px 1.2fr 38px;align-items:end;gap:10px;padding:16px 0;border-top:1px solid #e4eae9;margin-top:12px}.lift label:nth-child(4){text-align:center}output{align-self:end;padding-bottom:10px;font-weight:bold;font-size:14px}p{font-size:14px;color:#516568;margin-top:6px}#msg{color:#885215} [hidden]{display:none!important}
+@media(max-width:720px){.lift{grid-template-columns:1fr .9fr 46px 1.3fr 36px;gap:6px}.lift label:first-child{grid-column:1/-1}section,details{padding:14px}input{padding:9px 5px}output{font-size:12px}.cta{width:100%}header{gap:5px}}
+</style>
+<main>
+<header><div><small>FORZA / SIMMETRIA</small><h1>La mia scheda</h1></div><button hidden id="importBtn">Importa JSON</button><input hidden type="file" id="file" accept=".json"></header>
+<section id="cloud"><h2>Area privata</h2>
+<form id="login" class="bar"><label>Nome utente o email<input type="text" autocapitalize="none" autocomplete="username" required></label><label>Password<input type="password" autocomplete="current-password" required></label><button>Accedi</button></form>
+<div class="bar" hidden id="archive"><select class="wide" aria-label="Schede salvate" id="files"></select><button id="load">Apri</button><button id="save">Salva copia</button><button id="logout">Esci</button></div>
+<p id="msg" role="status">Accedi per visualizzare e gestire le tue schede.</p></section>
+<form id="sheet" hidden autocomplete="off"><section><h2>Profilo</h2><div class="bar">
+<label class="wide">Nome scheda<input id="title" maxlength="42" value="Allenamento"></label>
+<label>Sesso<select id="gender"><option value="male">Uomo</option><option value="female">Donna</option></select></label>
+<label>Età<input id="age" type="number" required min="5" max="120"></label>
+<label>Peso (kg)<input id="bw" type="number" required min="5" max="400" step="0.01"></label></div></section>
+<section><h2>Esercizi</h2><p>Usa i nomi inglesi. Per i manubri indica il peso di uno solo. Spunta Cavo per correggere il carico della macchina.</p>
+<datalist id="catalog"></datalist><div id="rows"></div><button type="button" id="add">＋ Aggiungi esercizio</button></section>
+<div class="bar"><p class="wide">Invia profilo e carichi al calcolatore di simmetria senza salvare la scheda.</p><button class="cta">Apri StrengthLevel ↗</button></div></form>
+</main>
+<template id="row"><div class="lift">
+<label>Esercizio<input required list="catalog" placeholder="Cerca esercizio…" autocomplete="off"></label>
+<label>Kg<input required type="number" min="0" max="2000" step="0.01"></label>
+<label>Reps<input required type="number" min="1" max="500" value="10"></label>
+<label>Cavo<input type="checkbox"></label><output title="Peso inviato a StrengthLevel"></output><button type="button" aria-label="Rimuovi esercizio">×</button></div></template>
+<form hidden id="post" method="post" target="_blank" rel="noopener" action="https://strengthlevel.com/strength-symmetry-calculator#strengthSymmetryResults"></form>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const exercises=[
+ {
+  "id": "016c62ab-9620-7910-9db0-e9f178de3800",
+  "name": "Ab Wheel Rollout",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016df687-f018-7312-b429-fcb920f829ed",
+  "name": "Archer Push Ups",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "0164ae2c-57b8-74ac-aee6-194a9edf3062",
+  "name": "Arnold Press",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "0164ae2c-b190-79c4-a0b2-b50e5a431cbb",
+  "name": "Back Extension",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016df687-1170-784a-a9fd-5feb5b10e6f1",
+  "name": "Barbell Calf Raise",
+  "category": "Barbell"
+ },
+ {
+  "id": "0153b4c8-cd60-7a6a-8380-14e219733353",
+  "name": "Barbell Curl",
+  "category": "Barbell"
+ },
+ {
+  "id": "016c62ab-ccd0-71b9-a523-e1af9744d935",
+  "name": "Barbell Front Raise",
+  "category": "Barbell"
+ },
+ {
+  "id": "016c62ab-a9a8-7112-bdf5-d37dcb913120",
+  "name": "Barbell Glute Bridge",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2d-51b8-7a70-89cf-792a63c7f97d",
+  "name": "Barbell Hack Squat",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2c-5f88-7143-b4be-c14a4dc3a717",
+  "name": "Barbell Lunge",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df687-3498-700e-8921-9b3a4df51732",
+  "name": "Barbell Power Shrug",
+  "category": "Barbell"
+ },
+ {
+  "id": "016c62ab-d0b8-741e-976b-988aec54bb0e",
+  "name": "Barbell Pullover",
+  "category": "Barbell"
+ },
+ {
+  "id": "016c62ab-ad90-76f0-9632-782ba8b688db",
+  "name": "Barbell Reverse Lunge",
+  "category": "Barbell"
+ },
+ {
+  "id": "015df664-1f18-75fb-974e-fc745a6d58f1",
+  "name": "Barbell Shrug",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df687-3880-79e7-98af-241533e64414",
+  "name": "Behind The Back Barbell Shrug",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df688-22e0-702c-9194-afe245329316",
+  "name": "Behind The Back Deadlift",
+  "category": "Barbell"
+ },
+ {
+  "id": "016c62ab-e058-79a2-89f8-b42cfea456e8",
+  "name": "Behind The Neck Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2d-6928-7fd9-97a7-ed2e8dc3bcaf",
+  "name": "Belt Squat",
+  "category": "Machine"
+ },
+ {
+  "id": "016c62ab-b178-7f7a-b3ff-e791367b0b39",
+  "name": "Bench Dips",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016c62ab-f7c8-7008-a0fa-d2432e9a0e6e",
+  "name": "Bench Pin Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "014b6a3d-a9a8-7249-a366-57858b8f510b",
+  "name": "Bench Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2d-4600-702a-aa61-c848dfe854df",
+  "name": "Bench Pull",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df687-24f8-7a85-a4d2-bc10c1ea7516",
+  "name": "Bent Arm Barbell Pullover",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df687-4050-7aad-9df6-559e0d836890",
+  "name": "Bent Over Dumbbell Row",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "01502a1c-09a0-7cf9-ace6-47810571c38a",
+  "name": "Bent Over Row",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df687-3c68-75e7-ac09-2fc3b015f593",
+  "name": "Bicycle Crunch",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016c62ab-9a08-7b20-ac4e-76c77efe8995",
+  "name": "Bodyweight Calf Raise",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "0164ae2c-6758-7baa-8e71-0632194ee050",
+  "name": "Bodyweight Squat",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "0164ae2c-4c00-7c6d-9d1c-0bd8675dcb04",
+  "name": "Box Squat",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2c-28d8-72a7-ada7-e0d86ef38c9c",
+  "name": "Bulgarian Split Squat",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2c-4818-75d5-9d48-105821b626cc",
+  "name": "Burpees",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "0164ae2c-b960-7e8e-99af-8c5cdbb36bf7",
+  "name": "Cable Bicep Curl",
+  "category": "Cable"
+ },
+ {
+  "id": "0164ae2c-b578-7f41-bcb6-22d8e35c7ee1",
+  "name": "Cable Crunch",
+  "category": "Cable"
+ },
+ {
+  "id": "016df687-4438-7bd5-a31b-dd9e87bad558",
+  "name": "Cable External Rotation",
+  "category": "Cable"
+ },
+ {
+  "id": "0164ae2c-6b40-77a9-818d-0a0384c69524",
+  "name": "Cable Fly",
+  "category": "Cable"
+ },
+ {
+  "id": "016df688-26c8-7802-a7ef-d2c78198de3e",
+  "name": "Cable Hammer Curl",
+  "category": "Cable"
+ },
+ {
+  "id": "016c62ab-8680-76e8-baca-4081d2c3721d",
+  "name": "Cable Kickback",
+  "category": "Cable"
+ },
+ {
+  "id": "0164ae2c-c130-7e82-a5ef-305397024b0e",
+  "name": "Cable Lateral Raise",
+  "category": "Cable"
+ },
+ {
+  "id": "016df687-4c08-7683-a6f4-304b10c329f5",
+  "name": "Cable Leg Extension",
+  "category": "Cable"
+ },
+ {
+  "id": "0164ae2d-5d70-70dd-96b9-4d9333f12a97",
+  "name": "Cable Overhead Tricep Extension",
+  "category": "Cable"
+ },
+ {
+  "id": "0164ae2c-c518-7bd8-be09-1f128009d710",
+  "name": "Cable Pull Through",
+  "category": "Cable"
+ },
+ {
+  "id": "016c62ab-d4a0-76d7-88fd-d74436315f62",
+  "name": "Cable Reverse Fly",
+  "category": "Cable"
+ },
+ {
+  "id": "016df687-4ff0-7183-bfa7-3c2b44b8ae3c",
+  "name": "Cable Shrug",
+  "category": "Cable"
+ },
+ {
+  "id": "016df687-53d8-71b8-b8e5-4f7be5c4aec5",
+  "name": "Cable Upright Row",
+  "category": "Cable"
+ },
+ {
+  "id": "0164ae2d-1338-7585-af6f-84b029b6e967",
+  "name": "Cable Woodchopper",
+  "category": "Cable"
+ },
+ {
+  "id": "016df687-2110-7bb8-bb90-20b89aeeddec",
+  "name": "Cheat Curl",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2c-6f28-737b-8776-816bb2becfab",
+  "name": "Chest Press",
+  "category": "Machine"
+ },
+ {
+  "id": "0164ae2c-c900-7334-a08b-c5b7526e7115",
+  "name": "Chest Supported Dumbbell Row",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "015df664-2300-7a14-80e2-7a8552f3c177",
+  "name": "Chin Ups",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016df687-57c0-708f-8d51-f256069126e9",
+  "name": "Clap Pull Up",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "0157de80-4210-7e1e-ac91-d7ce257944ed",
+  "name": "Clean",
+  "category": "Barbell"
+ },
+ {
+  "id": "016c62ab-a1d8-7a26-940e-c73dfeb4f3ed",
+  "name": "Clean High Pull",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2d-8868-79d8-86a7-a09db1869f55",
+  "name": "Clean Pull",
+  "category": "Barbell"
+ },
+ {
+  "id": "01542618-7e20-7803-8cff-70fa663b3dde",
+  "name": "Clean and Jerk",
+  "category": "Barbell"
+ },
+ {
+  "id": "014b6a3d-b178-77b6-a32b-32f5b6f76736",
+  "name": "Clean and Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2c-30a8-7c35-bb4d-00cd83be27dc",
+  "name": "Close Grip Bench Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "016c62ab-e440-7523-ad15-3db2d971b6ec",
+  "name": "Close Grip Dumbbell Bench Press",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016df688-0b70-7ade-9a07-356f37ed1a9e",
+  "name": "Close Grip Incline Bench Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "016c62ac-45e8-71be-a2d2-68e6f40394ec",
+  "name": "Close Grip Lat Pulldown",
+  "category": "Cable"
+ },
+ {
+  "id": "016df687-28e0-775e-9857-072e644a8e93",
+  "name": "Close Grip Push Up",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016040e0-8868-7430-9e92-c4a083c8f359",
+  "name": "Crunches",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "014b6a3d-b948-7d78-841c-fc6c1d4fb5e7",
+  "name": "Deadlift",
+  "category": "Barbell"
+ },
+ {
+  "id": "015df666-1318-7642-aed8-acc6cd083577",
+  "name": "Decline Bench Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df687-5ba8-7ed2-9542-a8936e2f0607",
+  "name": "Decline Crunch",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "0164ae2c-4fe8-7eab-a998-280469acf0c8",
+  "name": "Decline Dumbbell Bench Press",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016df687-5f90-7ebc-94e0-df55233af7fb",
+  "name": "Decline Dumbbell Fly",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016df687-6378-7b4b-83c0-3232377f1070",
+  "name": "Decline Push Up",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016df687-8a88-7beb-9bb0-97fb2a775f50",
+  "name": "Decline Sit Up",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "0164ae2d-1ef0-7c5c-856f-6086bfc3ac88",
+  "name": "Deficit Deadlift",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2c-cce8-7c5c-8acb-72a5e8667873",
+  "name": "Diamond Push Ups",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "0158c933-b940-765a-8e91-da5b2c9ffbb5",
+  "name": "Dips",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016df687-1d28-7c25-8c57-de889fad4c2b",
+  "name": "Donkey Calf Raise",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "015ae8ce-4a70-74dc-b935-40c38d951800",
+  "name": "Dumbbell Bench Press",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "0164ae2d-49e8-7fdb-b3c7-1bff522dfd3b",
+  "name": "Dumbbell Bench Pull",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "0164ae2c-2cc0-7575-82b6-75cb1cbf8129",
+  "name": "Dumbbell Bulgarian Split Squat",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016c62ab-e828-7f27-9479-6c17d379468e",
+  "name": "Dumbbell Calf Raise",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016df688-2ab0-7087-b153-41cabe7613cc",
+  "name": "Dumbbell Clean and Press",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016040e0-9420-7b0f-b8c9-206b39e8208d",
+  "name": "Dumbbell Concentration Curl",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "015ae8cd-0e08-77d2-8267-84afb69ad410",
+  "name": "Dumbbell Curl",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "0164ae2d-4218-7f3f-8302-0a09cff0c39e",
+  "name": "Dumbbell Deadlift",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016df687-4820-7666-852b-ffee0f515faa",
+  "name": "Dumbbell External Rotation",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016df688-2e98-7d42-ad96-109debb249c9",
+  "name": "Dumbbell Face Pull",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "0164ae2c-d0d0-7c21-a78c-0b82f8012ce4",
+  "name": "Dumbbell Floor Press",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016040d9-9710-775a-8506-bf64d6a5cb8a",
+  "name": "Dumbbell Fly",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "015c1795-00a0-71f3-b6f2-89695e9984bd",
+  "name": "Dumbbell Front Raise",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016df687-6760-78a1-a110-2f7056420be1",
+  "name": "Dumbbell Front Squat",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016df687-6b48-7eed-a62d-8a9e294e1dc1",
+  "name": "Dumbbell Hang Clean",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016df687-6f30-73ac-a016-94071b74a891",
+  "name": "Dumbbell High Pull",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016df687-ec30-7003-9b9b-0b922a598806",
+  "name": "Dumbbell Incline Y Raise",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "015c1758-93e0-792c-987d-e2cbc635afa9",
+  "name": "Dumbbell Lateral Raise",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "0160413e-11b8-7a21-937b-229f2ba2861f",
+  "name": "Dumbbell Lunge",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "0164ae2c-7310-7231-8a06-38f4569af2b9",
+  "name": "Dumbbell Pullover",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016df687-7318-7d9d-b3a3-df4e1970ad5c",
+  "name": "Dumbbell Push Press",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016df687-ffb8-769c-97c9-64bb48f8957f",
+  "name": "Dumbbell Reverse Curl",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "0164ae2c-9638-70ad-acbe-62093c04743c",
+  "name": "Dumbbell Reverse Fly",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016df687-7700-7fdd-ae6e-e3e4e93d345a",
+  "name": "Dumbbell Reverse Wrist Curl",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "0164ae2c-d8a0-73db-8934-0a30d166c7d3",
+  "name": "Dumbbell Romanian Deadlift",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "015ae8cd-0a20-7cc4-88b4-cd9f407b842e",
+  "name": "Dumbbell Row",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "015ae8cd-11f0-77fd-9092-bdf8bf43c627",
+  "name": "Dumbbell Shoulder Press",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "015df666-1700-7bdc-980b-31ecdec839ab",
+  "name": "Dumbbell Shrug",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016c62ab-ec10-786c-adcf-70a5a78ed05b",
+  "name": "Dumbbell Side Bend",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "0164ae2d-8098-7210-b272-cfb59ce56e53",
+  "name": "Dumbbell Snatch",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016df688-3280-78a6-a87e-08c08acf8c78",
+  "name": "Dumbbell Split Squat",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "0164ae2d-3a48-78ef-ba5f-191ceeaad04b",
+  "name": "Dumbbell Squat",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016df688-3668-7829-8080-4532e83cdfcc",
+  "name": "Dumbbell Thruster",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016040d9-a2c8-7f2f-ab29-816e82ddf1df",
+  "name": "Dumbbell Tricep Extension",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "0164ae2c-d4b8-7160-bbbb-f1d9f707bc74",
+  "name": "Dumbbell Tricep Kickback",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016c62ab-9df0-7db6-a47e-0aa858b0a0c5",
+  "name": "Dumbbell Upright Row",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016df688-4220-73de-921d-e12db58a9854",
+  "name": "Dumbbell Walking Calf Raise",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016c62ab-eff8-75f7-a54c-2c1454d459ce",
+  "name": "Dumbbell Wrist Curl",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "0164ae2d-78c8-7842-b6f1-69603b829a0e",
+  "name": "Dumbbell Z Press",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "0164ae2c-dc88-76e3-b1fa-20d8a61f4d1d",
+  "name": "EZ Bar Curl",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2c-4430-7e27-be36-53b411f8088e",
+  "name": "Face Pull",
+  "category": "Cable"
+ },
+ {
+  "id": "0180e103-42e8-7e11-8300-fafc6bbcae58",
+  "name": "Farmers Walk",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016df687-7ae8-7890-9538-8d4d5d5d329f",
+  "name": "Floor Hip Abduction",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016df687-7ed0-79aa-8058-e485b321a675",
+  "name": "Floor Hip Extension",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "0164ae2c-5ba0-79ad-a988-857e42d888a8",
+  "name": "Floor Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df687-82b8-73f0-80d8-dea008212bb5",
+  "name": "Flutter Kicks",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "014f84ed-2c20-73fe-bb13-d696e7fb58d2",
+  "name": "Front Squat",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2c-e070-7446-89da-8545e698927b",
+  "name": "Glute Bridge",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "0164ae2c-e458-7789-aa36-8fca5f841a32",
+  "name": "Glute Ham Raise",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016df688-0f58-751d-b375-3a46bc414e05",
+  "name": "Glute Kickback",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "0164ae2c-76f8-7da1-b808-615f7c4e6e42",
+  "name": "Goblet Squat",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "015c1754-7530-73be-a1f7-3e2220d43012",
+  "name": "Good Morning",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2c-3490-7d8b-b209-0fd99c797b0a",
+  "name": "Hack Squat",
+  "category": "Machine"
+ },
+ {
+  "id": "016df688-03a0-7d28-a9a5-9c946310f10d",
+  "name": "Half Squat",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2c-1550-7e24-823c-e75abb78e4d2",
+  "name": "Hammer Curl",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "0164ae2c-7ae0-70a8-a52c-7393163d08c9",
+  "name": "Handstand Push Ups",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "0164ae2c-e840-7261-8653-b2d8b7aead02",
+  "name": "Hang Clean",
+  "category": "Barbell"
+ },
+ {
+  "id": "016c62ab-b560-7018-bcf6-c22dd6b08010",
+  "name": "Hang Power Clean",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df688-3a50-78e8-883d-a042207d7301",
+  "name": "Hang Snatch",
+  "category": "Barbell"
+ },
+ {
+  "id": "016c62ac-3260-7f3c-80bf-e564325d600a",
+  "name": "Hanging Knee Raise",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "0164ae2c-ec28-729f-82e2-e83272c9b568",
+  "name": "Hanging Leg Raise",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "015c1754-6d60-7f40-a188-d48124dbbc2c",
+  "name": "Hex Bar Deadlift",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df688-0788-7c6a-abb9-815f97927d8d",
+  "name": "Hex Bar Shrug",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2d-7cb0-767b-b568-750e4481ff32",
+  "name": "High Pulley Crunch",
+  "category": "Cable"
+ },
+ {
+  "id": "0164ae2c-3c60-786a-9bc0-f5cb8b8f144d",
+  "name": "Hip Abduction",
+  "category": "Machine"
+ },
+ {
+  "id": "0164ae2c-3878-7eb8-91a1-6b0172b6a7a8",
+  "name": "Hip Adduction",
+  "category": "Machine"
+ },
+ {
+  "id": "016df687-86a0-71f7-92b7-825254b9d152",
+  "name": "Hip Extension",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "015c1754-7148-7191-9af9-6b8dcb72df12",
+  "name": "Hip Thrust",
+  "category": "Barbell"
+ },
+ {
+  "id": "015c1754-61a8-71ef-a253-b3649dfdfd1c",
+  "name": "Horizontal Leg Press",
+  "category": "Machine"
+ },
+ {
+  "id": "015df666-1ae8-7d63-a1f7-024a3a81c9df",
+  "name": "Incline Bench Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df687-8e70-7350-9e20-2101c7a6dc39",
+  "name": "Incline Cable Curl",
+  "category": "Cable"
+ },
+ {
+  "id": "016040da-ac68-76a9-ab62-ae8ffd8464bd",
+  "name": "Incline Dumbbell Bench Press",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "0164ae2c-7ec8-7ae6-944c-86527fec8ac5",
+  "name": "Incline Dumbbell Curl",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016040da-a498-7ae9-8f9e-d9ef2b52bbc5",
+  "name": "Incline Dumbbell Fly",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016df687-1558-79cd-b818-006ed1c632ae",
+  "name": "Incline Hammer Curl",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016df687-9258-728d-afb1-5ff040ad3db4",
+  "name": "Incline Push Up",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "0164ae2c-f010-7641-90aa-c7cb7f3da4b9",
+  "name": "Inverted Row",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016c62ac-0768-750f-91a8-9007a4bf144d",
+  "name": "JM Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2d-2aa8-7c80-a04e-4aaafc57b1f9",
+  "name": "Jefferson Deadlift",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df687-9640-7067-a479-5622cd15115a",
+  "name": "Jefferson Squat",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df687-9e10-7562-b380-4a82c4316183",
+  "name": "Jumping Jack",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "0164ae2d-2e90-7583-9617-25d0a9e9fe47",
+  "name": "Landmine Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2c-82b0-7927-abcc-583ba2a03092",
+  "name": "Landmine Squat",
+  "category": "Barbell"
+ },
+ {
+  "id": "015c1754-6590-7192-b1c2-afcb83a704f5",
+  "name": "Lat Pulldown",
+  "category": "Cable"
+ },
+ {
+  "id": "015df666-1ed0-7dba-b66d-7f20c0cf60ee",
+  "name": "Leg Extension",
+  "category": "Machine"
+ },
+ {
+  "id": "0164ae2d-1720-711d-9cad-d63e8199e5e2",
+  "name": "Log Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2c-6370-7313-8fe9-a2fb8fe544da",
+  "name": "Lunge",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016df687-a5e0-7e72-b5c0-3619b7e7efdf",
+  "name": "Lying Cable Curl",
+  "category": "Cable"
+ },
+ {
+  "id": "016040d9-a6b0-7bca-be57-e55090060c6f",
+  "name": "Lying Dumbbell Tricep Extension",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "015df675-fd50-7aeb-ba26-df1459b0fdd8",
+  "name": "Lying Leg Curl",
+  "category": "Machine"
+ },
+ {
+  "id": "0164ae2c-f3f8-7c86-82f5-e2d117da91a9",
+  "name": "Lying Leg Raise",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016040d9-aa98-72a8-b9bf-4c0b60a78cf7",
+  "name": "Lying Tricep Extension",
+  "category": "Barbell"
+ },
+ {
+  "id": "016c62ab-d888-7323-b53c-1665561a1037",
+  "name": "Machine Back Extension",
+  "category": "Machine"
+ },
+ {
+  "id": "0164ae2d-6158-7253-bed3-ac250dd797fe",
+  "name": "Machine Bicep Curl",
+  "category": "Machine"
+ },
+ {
+  "id": "016040d9-9af8-7d80-8843-49ba0f875462",
+  "name": "Machine Calf Raise",
+  "category": "Machine"
+ },
+ {
+  "id": "0164ae2c-9250-76ac-8756-40b6bec0d420",
+  "name": "Machine Chest Fly",
+  "category": "Machine"
+ },
+ {
+  "id": "016df687-1940-7563-bde0-a338b80484b2",
+  "name": "Machine Lateral Raise",
+  "category": "Machine"
+ },
+ {
+  "id": "016c62ab-f3e0-780e-ba2f-06dff3e4f4d9",
+  "name": "Machine Reverse Fly",
+  "category": "Machine"
+ },
+ {
+  "id": "0164ae2d-55a0-7885-b126-d24694e36168",
+  "name": "Machine Row",
+  "category": "Machine"
+ },
+ {
+  "id": "0164ae2d-6d10-774b-a59c-30381c83c3f6",
+  "name": "Machine Seated Crunch",
+  "category": "Machine"
+ },
+ {
+  "id": "0164ae2c-8698-75bf-a852-6ecb6f66cd55",
+  "name": "Machine Shoulder Press",
+  "category": "Machine"
+ },
+ {
+  "id": "016df687-a9c8-73f2-8ddd-64e6e74fba44",
+  "name": "Machine Shrug",
+  "category": "Machine"
+ },
+ {
+  "id": "016df687-adb0-72c3-bea8-4214f852db2d",
+  "name": "Machine Tricep Extension",
+  "category": "Machine"
+ },
+ {
+  "id": "016df687-f400-7545-94e5-73264fa5a1f6",
+  "name": "Meadows Row",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2c-8a80-7947-a8ef-44661037202f",
+  "name": "Military Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df687-b198-7211-ae18-dfd9e104c7bd",
+  "name": "Mountain Climbers",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016c62ab-b948-7512-9805-49ce01ec8fbb",
+  "name": "Muscle Snatch",
+  "category": "Barbell"
+ },
+ {
+  "id": "016040e0-9038-794f-853e-06461134b609",
+  "name": "Muscle Ups",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016c62ab-bd30-7e72-87fa-2af013f82a9f",
+  "name": "Neck Curl",
+  "category": "Barbell"
+ },
+ {
+  "id": "016c62ab-c118-774a-be29-a12b8bacdcd0",
+  "name": "Neck Extension",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2c-f7e0-7e1f-a35f-47c2d1156f3a",
+  "name": "Neutral Grip Pull Ups",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016c62ac-3648-7c64-9f4c-a3c7d0a1adf4",
+  "name": "Nordic Hamstring Curl",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "0164ae2c-bd48-7ad1-a834-77b1f4c7a080",
+  "name": "One Arm Cable Bicep Curl",
+  "category": "Cable"
+ },
+ {
+  "id": "016c62ab-8a68-7adc-a156-94b40f85dfcc",
+  "name": "One Arm Dumbbell Preacher Curl",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016df687-f7e8-76f2-9f38-e377d8c020a4",
+  "name": "One Arm Landmine Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df688-4608-7ccb-98f3-32f9df55aba8",
+  "name": "One Arm Lat Pulldown",
+  "category": "Cable"
+ },
+ {
+  "id": "0164ae2c-fbc8-7769-9346-223d654ebc46",
+  "name": "One Arm Pull Ups",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016df687-b580-7dad-982b-3b339c735c28",
+  "name": "One Arm Pulldown",
+  "category": "Cable"
+ },
+ {
+  "id": "0164ae2c-8e68-7134-99d4-98d9c99cb402",
+  "name": "One Arm Push Ups",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016df687-b968-7f8e-9567-48bf9601e8df",
+  "name": "One Arm Seated Cable Row",
+  "category": "Cable"
+ },
+ {
+  "id": "016df687-bd50-7a0b-9c2a-16302fbae5e1",
+  "name": "Overhead Cable Curl",
+  "category": "Cable"
+ },
+ {
+  "id": "0164ae2c-1938-76f5-9d99-3367808bb555",
+  "name": "Overhead Squat",
+  "category": "Barbell"
+ },
+ {
+  "id": "016c62ac-0b50-7b25-94f4-b138b64cd1b2",
+  "name": "Pause Deadlift",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2d-6540-7d8b-a23e-d4d7c6167cbc",
+  "name": "Pause Squat",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2d-8c50-77fa-98e8-6531baaccf0e",
+  "name": "Paused Bench Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "016040da-a880-7915-97e8-59847ec114ea",
+  "name": "Pendlay Row",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df687-c138-7cc9-8f6f-c6fef6bf44fd",
+  "name": "Pike Push Up",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016c62ac-3a30-79f8-bfde-1f5c517417b3",
+  "name": "Pin Squat",
+  "category": "Barbell"
+ },
+ {
+  "id": "016c62ac-3e18-7162-b4fd-f0dc0e6ebc97",
+  "name": "Pistol Squat",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016df68b-b108-71e1-aebe-909084d9fdba",
+  "name": "Plank",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "014b6a3d-ad90-7ae0-a89a-a9fe2f341e6f",
+  "name": "Power Clean",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2c-4048-7200-805c-4cf36f61a374",
+  "name": "Power Snatch",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2c-0d80-7e1f-bde0-a1bd09cc774d",
+  "name": "Preacher Curl",
+  "category": "Barbell"
+ },
+ {
+  "id": "0158c933-b558-7d76-8c30-1e4c9944e224",
+  "name": "Pull Ups",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016040da-b050-74cc-9cd3-baaf86002698",
+  "name": "Push Jerk",
+  "category": "Barbell"
+ },
+ {
+  "id": "0157de80-45f8-7e13-9ea8-36b49a9cf0d1",
+  "name": "Push Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "015c1754-7d00-7f83-82d4-8136f4d0454c",
+  "name": "Push Ups",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "0164ae2c-24f0-74a2-90c6-2adc98dd1643",
+  "name": "Rack Pull",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2d-70f8-74e6-981e-1215ecf8485f",
+  "name": "Renegade Row",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "0164ae2c-ffb0-7ba6-a25f-0d788bc7dd55",
+  "name": "Reverse Barbell Curl",
+  "category": "Barbell"
+ },
+ {
+  "id": "016c62ac-0f38-77bd-9e4a-4186a5f0159c",
+  "name": "Reverse Crunches",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "0164ae2d-0398-7282-a74a-cabaa55229af",
+  "name": "Reverse Grip Bench Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "016c62ac-1320-7105-804f-64a90616aa10",
+  "name": "Reverse Grip Lat Pulldown",
+  "category": "Cable"
+ },
+ {
+  "id": "016c62ac-1708-7c19-a9c9-eed173594786",
+  "name": "Reverse Grip Tricep Pushdown",
+  "category": "Cable"
+ },
+ {
+  "id": "016df688-1340-7119-a463-d22aa66fb7f6",
+  "name": "Reverse Hyperextension",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016c62ac-1af0-7a0b-bced-f841afc3177f",
+  "name": "Reverse Lunge",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "0164ae2c-9e08-7eb9-ab18-6861d8cfe697",
+  "name": "Reverse Wrist Curl",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2d-4dd0-7a03-8544-dbcfd267bc7c",
+  "name": "Ring Dips",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016c62ac-1ed8-7109-95cb-265ca492375d",
+  "name": "Ring Muscle Ups",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016df687-c520-740d-8bab-a5f238baf8d7",
+  "name": "Roman Chair Side Bend",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "015c1754-6978-733e-812c-b6e9397d3864",
+  "name": "Romanian Deadlift",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2d-0780-7758-a2bb-69b9144759db",
+  "name": "Russian Twist",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "0164ae2d-22d8-71dd-b6cf-fa98c7d1e3eb",
+  "name": "Safety Bar Squat",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df688-3e38-76b7-b182-d246aa8365d8",
+  "name": "Scissor Kicks",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "0164ae2c-2108-7f95-8da0-46be2d687fcf",
+  "name": "Seated Cable Row",
+  "category": "Cable"
+ },
+ {
+  "id": "0164ae2c-a1f0-7b83-b36a-283dfd1b0713",
+  "name": "Seated Calf Raise",
+  "category": "Machine"
+ },
+ {
+  "id": "0164ae2d-1b08-7877-8994-07d8601e5258",
+  "name": "Seated Dip Machine",
+  "category": "Machine"
+ },
+ {
+  "id": "016df687-2cc8-76f3-8b61-a433fb45fb59",
+  "name": "Seated Dumbbell Curl",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016df687-c908-7a50-852c-0e8aef0f7d6e",
+  "name": "Seated Dumbbell Shoulder Press",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016df687-d4c0-70d3-abc3-878fe62fc6ae",
+  "name": "Seated Dumbbell Tricep Extension",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "015df679-2db8-7a25-b87d-6bd8dd5f8fca",
+  "name": "Seated Leg Curl",
+  "category": "Machine"
+ },
+ {
+  "id": "0164ae2d-0b68-7304-9182-bcf9c2746c92",
+  "name": "Seated Shoulder Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "016c62ab-fbb0-7cbc-b8e3-5e5749df0c0f",
+  "name": "Shoulder Pin Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "014f238e-1fe8-78a8-a73a-744709c13bb6",
+  "name": "Shoulder Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df687-ccf0-7d96-8bf8-e1e1f5173f39",
+  "name": "Side Crunch",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016df687-a1f8-785e-8707-e85dfde9618d",
+  "name": "Side Leg Raise",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016df687-d0d8-702c-b12f-6fa6420dda76",
+  "name": "Side Lunge",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016df68b-b4f0-7f39-8607-390495e295ce",
+  "name": "Side Plank",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "0164ae2d-8480-7c24-97a1-0ec9cc5d3cde",
+  "name": "Single Leg Deadlift",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df688-1728-7ba8-9131-1fbdfbddf0d4",
+  "name": "Single Leg Dumbbell Deadlift",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016c62ab-ff98-7bb0-b306-0894c5d905c8",
+  "name": "Single Leg Press",
+  "category": "Machine"
+ },
+ {
+  "id": "016c62ab-8e50-7022-ad5a-c88c0fc9e9d5",
+  "name": "Single Leg Romanian Deadlift",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df687-d8a8-7693-b43a-b7a63af3c57c",
+  "name": "Single Leg Seated Calf Raise",
+  "category": "Machine"
+ },
+ {
+  "id": "0164ae2c-1d20-7361-ba2e-3ba6afae3147",
+  "name": "Single Leg Squat",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016df687-30b0-7404-a30f-2ffaf1096025",
+  "name": "Sissy Squat",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016040e0-8c50-724a-9c8b-ae292624325d",
+  "name": "Sit Ups",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "015c1754-5dc0-7907-98a3-0d97ca7b0771",
+  "name": "Sled Leg Press",
+  "category": "Machine"
+ },
+ {
+  "id": "016c62ac-49d0-7d11-963a-587a8770e181",
+  "name": "Sled Press Calf Raise",
+  "category": "Machine"
+ },
+ {
+  "id": "016c62ac-22c0-7675-a4fa-dadec6c3859b",
+  "name": "Smith Machine Bench Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df687-dc90-7b51-8c36-62ea3954796e",
+  "name": "Smith Machine Shrug",
+  "category": "Barbell"
+ },
+ {
+  "id": "016c62ab-c500-7422-9465-59f2f83a2af2",
+  "name": "Smith Machine Squat",
+  "category": "Barbell"
+ },
+ {
+  "id": "01542618-7a38-7d16-bc96-13cb0b7fc5c1",
+  "name": "Snatch",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2d-26c0-7c5c-9f71-7f89c0010444",
+  "name": "Snatch Deadlift",
+  "category": "Barbell"
+ },
+ {
+  "id": "016c62ab-a5c0-7362-a122-cdee245fb930",
+  "name": "Snatch Pull",
+  "category": "Barbell"
+ },
+ {
+  "id": "016c62ac-26a8-75d8-a03d-750916eb8eb1",
+  "name": "Spider Curl",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2d-3e30-760c-ba06-b2d619485469",
+  "name": "Split Jerk",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2c-ada8-71d3-bfff-5c6bd75c1bef",
+  "name": "Split Squat",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df687-fbd0-719f-8afd-9f762a879dd8",
+  "name": "Spoto Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "014b6a3d-b560-7ef2-8ecd-5575d15dce9d",
+  "name": "Squat",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df687-9a28-7edb-ac6c-04985e813bba",
+  "name": "Squat Jump",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016df687-e078-7abe-9021-3f55f009fae3",
+  "name": "Squat Thrust",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016df687-e460-7923-9079-6615a30a2424",
+  "name": "Standing Cable Crunch",
+  "category": "Cable"
+ },
+ {
+  "id": "016c62ab-dc70-7ce8-9872-17c2267cbf4e",
+  "name": "Standing Leg Curl",
+  "category": "Machine"
+ },
+ {
+  "id": "0164ae2c-a5d8-72d8-8c4f-86e8d80679df",
+  "name": "Stiff Leg Deadlift",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2d-3660-7573-8acc-3184a0523a24",
+  "name": "Straight Arm Pulldown",
+  "category": "Cable"
+ },
+ {
+  "id": "016c62ac-2a90-7528-85fe-c0d768ddee4b",
+  "name": "Strict Curl",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2c-1168-72d6-8912-cedb94d1eb69",
+  "name": "Sumo Deadlift",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2d-5988-793f-817e-5f0b72e1dd62",
+  "name": "Sumo Squat",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df688-1b10-71d0-890b-f2eadbdedf8a",
+  "name": "Superman",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016040e0-7cb0-7ff8-bbc7-470e6a1ff01c",
+  "name": "T Bar Row",
+  "category": "Barbell"
+ },
+ {
+  "id": "016c62ac-4200-7024-a478-4c7fa5afecfb",
+  "name": "Tate Press",
+  "category": "Dumbbell"
+ },
+ {
+  "id": "016040e0-78c8-704d-a679-c7298b62a2b6",
+  "name": "Thruster",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2d-0f50-7750-be9d-4c41d6eafcab",
+  "name": "Toes To Bar",
+  "category": "Bodyweight"
+ },
+ {
+  "id": "016040d9-9ee0-73c7-b5cd-3c89fe16eebc",
+  "name": "Tricep Extension",
+  "category": "Barbell"
+ },
+ {
+  "id": "016040e0-8098-770d-8e50-e1b7c9732731",
+  "name": "Tricep Pushdown",
+  "category": "Cable"
+ },
+ {
+  "id": "016040e0-8480-7664-acee-f6eea9fd8a76",
+  "name": "Tricep Rope Pushdown",
+  "category": "Cable"
+ },
+ {
+  "id": "015c1754-7918-7007-bad9-5084a58fbf02",
+  "name": "Upright Row",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2c-53d0-756d-8844-21762be1e8e8",
+  "name": "Vertical Leg Press",
+  "category": "Machine"
+ },
+ {
+  "id": "016c62ac-2e78-7702-89da-886d9876d59d",
+  "name": "Viking Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df687-e848-7b9d-addc-daf6fe0e69ab",
+  "name": "Walking Lunge",
+  "category": "Barbell"
+ },
+ {
+  "id": "016c62ab-c8e8-7d5e-88b5-99fd1d5adb85",
+  "name": "Wall Ball",
+  "category": "Barbell"
+ },
+ {
+  "id": "016c62ac-0380-7ece-b990-314cf62e8be9",
+  "name": "Wide Grip Bench Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2c-9a20-7de0-9c66-4d475576972a",
+  "name": "Wrist Curl",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2d-3278-7286-8cb4-8b083b500233",
+  "name": "Yates Row",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2d-74e0-72c2-befe-849ebaed87c5",
+  "name": "Z Press",
+  "category": "Barbell"
+ },
+ {
+  "id": "016df688-1ef8-7214-b5a8-21a20e73dbd5",
+  "name": "Zercher Deadlift",
+  "category": "Barbell"
+ },
+ {
+  "id": "0164ae2c-a9c0-7b6a-bb9c-d42c9eecf629",
+  "name": "Zercher Squat",
+  "category": "Barbell"
+ },
+ {
+  "id": "016c62ab-9238-7285-bb1f-53971548a197",
+  "name": "Zottman Curl",
+  "category": "Dumbbell"
+ }
+];
+const lookup=new Map(exercises.map(x=>[x.name.toLowerCase(),x]));
+const find=name=>lookup.get(name.trim().toLowerCase());
+for(const x of exercises) $('catalog').append(new Option(x.name,x.name));
+// Aritmetica intera in centesimi per arrotondare come Decimal ROUND_HALF_UP.
+function weight(kg,cable){return cable?Math.floor((Math.round(kg*100)*10725+2796250+5000)/10000)/100:kg}
+function add(lift={}){
+ const row=$('row').content.firstElementChild.cloneNode(true);
+ const [name,kg,reps,cable]=row.querySelectorAll('input');
+ name.value=lift.name??'';kg.value=lift.weightKg??'';reps.value=lift.reps??10;
+ cable.checked=lift.cable??(find(name.value)?.category==='Cable');
+ function update(){
+  const sent=weight(+kg.value,cable.checked);
+  kg.setCustomValidity(sent>2000?'Peso corretto superiore a 2000 kg':'');
+  row.querySelector('output').textContent=kg.value?`→ ${sent.toLocaleString('it-IT')} kg`:'—';
+  name.setCustomValidity(name.value&&!find(name.value)?'Scegli un esercizio dalla lista':'');
+ }
+ name.oninput=()=>{cable.checked=find(name.value)?.category==='Cable'};
+ row.oninput=update;update();
+ row.querySelector('button').onclick=()=>{row.remove();if(!$('rows').children.length)add()};
+ $('rows').append(row);return name;
+}
+add();$('add').onclick=()=>add().focus();
+function profile(){
+ return {title:$('title').value.trim()||'Allenamento',gender:$('gender').value,age:+$('age').value,bodyweight:+$('bw').value,
+ exercises:Array.from($('rows').children,row=>{
+  const [name,kg,reps,cable]=row.querySelectorAll('input');
+  return {name:find(name.value).name,weightKg:+kg.value,reps:+reps.value,cable:cable.checked};
+ })};
+}
+function restore(p){
+ if(!['male','female'].includes(p.gender)||!Number.isFinite(p.age)||!Number.isFinite(p.bodyweight)||!Array.isArray(p.exercises)||!p.exercises.length||!p.exercises.every(x=>typeof x.name==='string'&&find(x.name)&&Number.isFinite(x.weightKg)&&Number.isInteger(x.reps)&&(x.cable===undefined||typeof x.cable==='boolean')))throw Error('Profilo non valido o esercizio sconosciuto.');
+ if(($('age').value||$('rows').querySelector('input').value)&&!confirm('Sostituire la scheda aperta? Le modifiche non salvate andranno perse.'))return;
+ $('title').value=p.title||'Allenamento';$('gender').value=p.gender;$('age').value=p.age;$('bw').value=p.bodyweight;
+ $('rows').replaceChildren();p.exercises.forEach(add);
+}
+$('importBtn').onclick=()=>$('file').click();
+$('file').onchange=async e=>{try{restore(JSON.parse(await e.target.files[0].text()))}catch(err){alert(err.message)}finally{e.target.value=''}};
+$('sheet').onsubmit=e=>{
+ e.preventDefault();if(!token)return;const p=profile(),post=$('post');post.replaceChildren();
+ function field(name,value){const input=document.createElement('input');input.type='hidden';input.name=name;input.value=value;post.append(input)}
+ for(const k of ['age','gender','bodyweight'])field(k,p[k]);field('bodyweight_unit','kg');
+ p.exercises.forEach((x,i)=>{
+  const fields={exercise_id:find(x.name).id,weight:weight(x.weightKg,x.cable),weight_unit:'kg',reps:x.reps};
+  for(const [k,v] of Object.entries(fields))field(`lifts[${i}][${k}]`,v);
+ });post.submit();
+};
+// Supabase: chiave pubblica anon, sessione solo in memoria.
+const SUPABASE_URL='https://jbvjbuitfxokudiuhzam.supabase.co', SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpidmpidWl0Znhva3VkaXVoemFtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE2NzU4MDUsImV4cCI6MjA5NzI1MTgwNX0.o84lbVlnXExLRVo5IBovObpRlLQEV093H_TX83MFmDw';
+let token,uid;
+const bucket='/storage/v1/object/';
+async function api(path,body){
+ const r=await fetch(SUPABASE_URL+path,{method:body?'POST':'GET',headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${token||SUPABASE_ANON_KEY}`,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ if(!r.ok){const err=await r.json().catch(()=>({}));throw Error(err.msg||err.message||err.error_description||`Errore ${r.status}`)}
+ return r.status===204?null:r.json();
+}
+async function list(){
+ const files=$('files');files.replaceChildren();
+ for(let offset=0;;offset+=100){
+  const items=await api(bucket+'list/strength-sheets',{prefix:uid+'/',limit:100,offset,sortBy:{column:'name',order:'desc'}});
+  for(const x of items)if(x.name.endsWith('.json'))files.add(new Option(x.name,x.name));
+  if(items.length<100)break;
+ }
+}
+async function run(fn){
+ $('msg').textContent='Attendi…';$('cloud').inert=true;
+ try{$('msg').textContent=await fn()||''}catch(err){$('msg').textContent=err.message}finally{$('cloud').inert=false}
+}
+$('login').onsubmit=e=>{e.preventDefault();run(async()=>{
+ const form=$('login'),user=form[0].value.trim();
+ const email=user.includes('@')?user:user+'@strength.example.com';
+ const session=await api('/auth/v1/token?grant_type=password',{email,password:form[1].value});
+ if(!session.access_token||!session.user?.id)throw Error('Accesso non riuscito.');
+ token=session.access_token;uid=session.user.id;form.reset();form.hidden=true;$('sheet').hidden=$('importBtn').hidden=$('archive').hidden=false;
+ await list();return 'Accesso effettuato. Salva copia crea un nuovo file.';
+})};
+$('save').onclick=()=>{
+ if(!$('sheet').reportValidity())return;
+ run(async()=>{
+  const p=profile(),stamp=new Date().toISOString().replace(/:/g,'-');
+  const file=stamp+'_'+p.title.replace(/[^a-z0-9_-]/gi,'-').slice(0,42)+'.json';
+  await api(bucket+'strength-sheets/'+uid+'/'+file,p);await list();return 'Copia salvata.';
+ });
+};
+$('load').onclick=()=>run(async()=>{
+ const file=$('files').value;if(!file)return 'Nessuna scheda salvata.';
+ restore(await api(bucket+'authenticated/strength-sheets/'+uid+'/'+encodeURIComponent(file)));
+});
+$('logout').onclick=()=>{
+ if(!confirm('Uscire? Le modifiche non salvate andranno perse.'))return;
+ run(async()=>{
+  const logout=api('/auth/v1/logout?scope=local',{});
+  token=uid=null;$('archive').hidden=$('sheet').hidden=$('importBtn').hidden=true;
+  $('login').hidden=false;$('files').replaceChildren();$('post').replaceChildren();
+  $('sheet').reset();$('rows').replaceChildren();add();
+  await logout;return 'Disconnesso.';
+ });
+};
+</script></html>

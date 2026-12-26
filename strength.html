@@ -1529,9 +1529,28 @@ $('sheet').onsubmit=e=>{
   for(const [k,v] of Object.entries(fields))field(`lifts[${i}][${k}]`,v);
  });post.submit();
 };
-// Supabase: chiave pubblica anon, sessione solo in memoria.
+// Supabase: sessione limitata alla scheda del browser.
 const SUPABASE_URL='https://jbvjbuitfxokudiuhzam.supabase.co', SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpidmpidWl0Znhva3VkaXVoemFtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE2NzU4MDUsImV4cCI6MjA5NzI1MTgwNX0.o84lbVlnXExLRVo5IBovObpRlLQEV093H_TX83MFmDw';
-let token,uid;
+let token,uid,session;
+const sessionKey='strength.session.v1';
+function remember(s){
+ session=s;token=s?.access_token;uid=s?.user.id;
+ try{
+  if(!s)sessionStorage.removeItem(sessionKey);
+  else sessionStorage.setItem(sessionKey,JSON.stringify({access_token:token,refresh_token:s.refresh_token,expires_at:s.expires_at,user:{id:uid}}));
+ }catch{} // Accesso ancora possibile se il browser blocca lo storage.
+}
+async function refreshSession(){
+ if(session.expires_at*1000>Date.now()+60000)return;
+ const renewed=await api('/auth/v1/token?grant_type=refresh_token',{refresh_token:session.refresh_token},'POST',null);
+ remember(renewed);
+}
+async function enter(s){
+ remember(s);
+ try{await refreshSession();await openProfile()}
+ catch(err){remember(null);$('login').hidden=false;throw Error('Accesso o caricamento non riuscito. Riprova: '+err.message)}
+ $('login').reset();$('login').hidden=true;$('sheet').hidden=$('importBtn').hidden=$('archive').hidden=false;
+}
 const bucket='/storage/v1/object/';
 async function api(path,body,method=body?'POST':'GET',auth=token){
  const r=await fetch(SUPABASE_URL+path,{method,headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${auth||SUPABASE_ANON_KEY}`,'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -1539,7 +1558,7 @@ async function api(path,body,method=body?'POST':'GET',auth=token){
  return r.status===204?null:r.json();
 }
 async function openProfile(){
- const items=await api(bucket+'list/strength-sheets',{prefix:uid+'/',search:'.json',limit:1,sortBy:{column:'created_at',order:'desc'}});
+ const items=await api(bucket+'list/strength-sheets',{prefix:uid+'/',limit:1,sortBy:{column:'created_at',order:'desc'}});
  if(!items.length)return;
  restore(await api(bucket+'authenticated/strength-sheets/'+uid+'/'+encodeURIComponent(items[0].name)));
 }
@@ -1575,10 +1594,15 @@ $('reset').onsubmit=e=>{e.preventDefault();run(async()=>{
 {
  const params=new URLSearchParams(location.hash.slice(1));
  if(params.has('access_token')||params.has('error')||params.get('type')==='recovery'){
-  history.replaceState(null,'',location.pathname);
+  remember(null);history.replaceState(null,'',location.pathname);
   if(params.get('type')==='recovery'&&params.get('access_token')){
    recoveryToken=params.get('access_token');authView('reset','Scegli una nuova password di almeno 8 caratteri.');
   }else authView('login','Link non valido o scaduto. Richiedi un nuovo link con “Password dimenticata?”.');
+ }else{
+  try{
+   const saved=JSON.parse(sessionStorage.getItem(sessionKey));
+   if(saved?.user?.id&&saved.access_token&&saved.refresh_token){$('login').hidden=true;run(()=>enter(saved))}
+  }catch{remember(null)}
  }
 }
 $('login').onsubmit=e=>{e.preventDefault();run(async()=>{
@@ -1586,13 +1610,12 @@ $('login').onsubmit=e=>{e.preventDefault();run(async()=>{
  const email=user.includes('@')?user:user+'@strength.example.com';
  const session=await api('/auth/v1/token?grant_type=password',{email,password:form[1].value});
  if(!session.access_token||!session.user?.id)throw Error('Accesso non riuscito.');
- token=session.access_token;uid=session.user.id;
- try{await openProfile()}catch(err){token=uid=null;throw Error('Scheda non caricata. Riprova: '+err.message)}
- form.reset();form.hidden=true;$('sheet').hidden=$('importBtn').hidden=$('archive').hidden=false;
+ await enter(session);
 })};
 $('save').onclick=()=>{
  if(!$('sheet').reportValidity())return;
  run(async()=>{
+  await refreshSession();
   const p=profile(),stamp=new Date().toISOString().replace(/:/g,'-');
   const file=stamp+'_'+p.title.replace(/[^a-z0-9_-]/gi,'-').slice(0,42)+'.json';
   await api(bucket+'strength-sheets/'+uid+'/'+file,p);return 'Scheda salvata.';
@@ -1602,7 +1625,7 @@ $('logout').onclick=()=>{
  if(!confirm('Uscire? Le modifiche non salvate andranno perse.'))return;
  run(async()=>{
   const logout=api('/auth/v1/logout?scope=local',{});
-  token=uid=null;$('archive').hidden=$('sheet').hidden=$('importBtn').hidden=true;
+  remember(null);$('archive').hidden=$('sheet').hidden=$('importBtn').hidden=true;
   $('login').hidden=false;$('post').replaceChildren();
   $('sheet').reset();$('rows').replaceChildren();add();
   await logout;return 'Disconnesso.';

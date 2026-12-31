@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#f8f5e9" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data:; font-src 'self' file:; media-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Room Reset</title>
+    <link rel="icon" href="assets/icon.png" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="deposito.css" />
+    <script src="model.js" defer></script>
+    <script src="sagome.js" defer></script>
+    <script src="vista.js" defer></script>
+    <script src="game.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <nav hidden class="modes" aria-label="Game mode">
+        <button id="practice" aria-pressed="true">Practice</button
+        ><button id="folder" aria-pressed="false">My folder</button>
+      </nav>
+      <div class="play-layout">
+        <section class="board-card" aria-label="Stanza interattiva">
+          <div class="scene" id="scene" role="group" aria-label="Oggetti sul pavimento">
+            <div class="scene-stage">
+              <img
+                id="backdrop"
+                class="backdrop"
+                src="assets/room.webp"
+                alt="Illustrated sunlit room with a desk, a cabinet and a rug"
+                draggable="false"
+              />
+              <div id="floor"></div>
+            </div>
+            <div id="celebration" class="celebration" hidden>
+              <span aria-hidden="true">✦</span> Tutto in ordine!
+            </div>
+          </div>
+          <div class="scene-caption">
+            <span id="roundLabel"></span><span id="count"></span>
+            <span class="hint" id="hint"></span>
+            <select id="area" aria-label="Scegli una zona">
+              <option value="">Tutta la stanza</option>
+              <option value="desk">Scrivania</option>
+              <option value="rug">Tappeto</option>
+              <option value="cabinet">Credenza</option>
+            </select>
+            <button id="list" class="inline-button" hidden>View files</button>
+          </div>
+        </section>
+        <aside class="tray-panel" aria-label="Comandi">
+          <div class="tray-head">
+            <h2>Scatoloni</h2>
+            <button id="sound" class="iconbutton" aria-label="Audio">♫</button>
+            <button
+              id="undo"
+              class="iconbutton"
+              aria-label="Annulla ultima mossa"
+              title="Annulla ultima mossa"
+              disabled
+            >
+              <span aria-hidden="true">↶</span>
+            </button>
+          </div>
+          <div class="rollers">
+            <button id="prev" aria-label="Scatoloni precedenti">‹</button>
+            <div class="trays" id="trays"></div>
+            <button id="next" aria-label="Altri scatoloni">›</button>
+          </div>
+          <div class="action-area">
+            <button class="primary" id="sweep">
+              <span aria-hidden="true" class="sweep-mark">✦</span
+              ><span id="sweepLabel">Sweep room</span>
+            </button>
+            <div id="scopeLine" class="scope-line" hidden>
+              <button id="resetScope">Mostra tutta la stanza</button>
+            </div>
+          </div>
+          <div id="folderTools" class="folder-tools" hidden>
+            <button id="repick">Change folder</button
+            ><button id="refresh" aria-label="Rescan folder" title="Rescan folder">↻</button
+            ><button id="empty" hidden>Empty staging</button>
+          </div>
+        </aside>
+      </div>
+    </main>
+    <div id="toast" role="status" aria-live="polite" class="toast" hidden></div>
+    <dialog id="sheet" aria-labelledby="sheetTitle">
+      <div class="sheet-inner">
+        <div class="sheet-head">
+          <h2 id="sheetTitle"></h2>
+          <button class="iconbutton" id="closeSheet" aria-label="Close dialog">×</button>
+        </div>
+        <div id="sheetBody"></div>
+        <div class="sheet-actions" id="sheetActions"></div>
+      </div>
+    </dialog>
+  </body>
+</html>

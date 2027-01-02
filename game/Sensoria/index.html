@@ -1,6 +1,6 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sensoria · Sala giochi</title><style>*{box-sizing:border-box}body{margin:0;background:#faf9f5;color:#212132;font:16px 'Segoe UI',Arial,sans-serif}.wrap{width:min(1200px,91%);margin:auto}header{border-bottom:1px solid #e6e3dc}header .wrap,.heading,.brand,.bar,nav,button,.tag,.foot,.row{display:flex;align-items:center;gap:10px}header .wrap{height:82px}.brand{font-size:27px;font-weight:800;letter-spacing:-1.3px;margin-right:auto}button{font:inherit;font-weight:600;cursor:pointer;color:inherit;background:white;border:1px solid #deded9;border-radius:14px;min-height:44px;justify-content:center;padding:10px 16px;touch-action:manipulation;transition:transform .18s,background .18s}button:hover{background:#f1f0eb}button:active{transform:scale(.97)}button:disabled{opacity:.55;cursor:default}#help,#close{font-size:21px;width:44px;padding:0;border-radius:50%}#settings{font-size:14px;border-radius:25px}svg.icon{width:20px;height:20px}.heading,.bar,.foot{justify-content:space-between}.heading{margin:44px 0 30px}h1,h2{margin:0;letter-spacing:-.05em}h1{font-size:clamp(38px,4vw,56px);line-height:1.15;font-weight:800}h1 span{color:#fb603b}nav{background:#eeede7;padding:5px;border-radius:28px;gap:1px}nav button{background:none;border:none;border-radius:22px;font-size:15px;gap:8px;min-height:40px;padding:10px 19px}nav button[aria-pressed=true],.primary,.primary:hover{color:white;background:#242435}#cards{display:grid;grid-template-columns:repeat(4,1fr);gap:24px 21px;padding-bottom:60px}.card{display:block;padding:0;border-radius:22px;overflow:hidden;text-align:left;background:white;box-shadow:0 3px 0 #2622310b;border-color:#26223122;min-width:0}.card:hover{background:white;transform:translateY(-4px);box-shadow:0 9px 18px #26223110}.pic{display:grid;position:relative;background:var(--color);overflow:hidden}.pic>svg{width:100%;margin:12px 0 0;z-index:1}.pic:after,.pic:before{content:'';position:absolute;inset:0;background:radial-gradient(#39334344 1px,transparent 1.5px) 0 0/8px 8px;mask-image:radial-gradient(ellipse 42% 68% at bottom left,black,transparent)}.pic:after{transform:rotate(180deg)}.tag{position:absolute;left:13px;top:13px;background:#ffffffdf;border-radius:16px;padding:5px 10px;font-size:12px;gap:5px;z-index:2}.tag svg.icon{width:15px;height:15px}.foot{padding:18px 17px 19px;font-size:20px;letter-spacing:-.7px;font-weight:700}.foot small{display:block;font-size:14px;font-weight:400;color:#676773;margin-top:6px;letter-spacing:0}.go{background:#f4f3ef;border-radius:50%;width:35px;height:35px;display:grid;place-items:center;flex:none}.card:hover .go{background:var(--color)}
 body:has(dialog[open]){overflow:hidden}dialog{border:none;border-radius:24px;width:min(94vw,550px);padding:0;color:inherit}dialog::backdrop{background:#15152599;backdrop-filter:blur(4px)}.bar{padding:15px 20px;background:var(--color,#f1efe8)}#content{padding:20px;text-align:center;line-height:1.5}p{margin:0 0 16px;color:#535363}.row{flex-wrap:wrap;justify-content:center;margin:10px auto}.grid{display:grid;max-width:320px;margin:auto;gap:5px}.grid button{aspect-ratio:1;padding:0;font-size:22px;min-height:0}#status{background:#f5f4f0;border-radius:14px;margin:14px auto;padding:10px;font-weight:600}#reset{margin:12px auto 0;border:none;text-decoration:underline;font-size:14px}.pad{grid-template-columns:repeat(3,52px);width:max-content}.pad button:first-child{grid-column:2}.pad button:nth-child(2){grid-column:3;grid-row:2}.pad button:nth-child(3){grid-column:2;grid-row:3}.pad button:nth-child(4){grid-column:1;grid-row:2}.pad button:last-child{grid-area:2/2}.choices{display:flex;align-items:stretch;background:#eeede7;border-radius:20px;padding:4px;margin:0 auto 14px;max-width:440px}.choices button{flex:1;background:none;border:none;padding:6px 3px;border-radius:17px;font-size:clamp(12px,3.5vw,15px);line-height:1.25}.choices [aria-pressed=true]{background:#242435;color:white}.choices+p{font-size:15px}.cell{font-size:40px;background:#eee8ff;border:2px solid #44307c;border-radius:16px;width:80px;margin:auto}.warning{display:block;color:#894f14}.tile:empty{background:#f7f6fc}.tile{border:2px solid #dedce6;aspect-ratio:1;border-radius:10px;display:grid;place-items:center;font-size:23px;background:#eeedf4}.tile.here{border-color:#44307c;background:#c9b5ff}.dial{width:210px;height:210px;touch-action:none;border-radius:50%;margin:15px auto;position:relative;background:repeating-conic-gradient(#fff 0deg 1deg,#242435 1deg 10deg);border:9px solid #242435;box-shadow:0 6px #9a99a3}.explore{display:flex;align-items:center;margin:14px auto;gap:12px}.explore #map{flex:1}.explore .tile{min-width:0;overflow:hidden;font-size:clamp(13px,3.8vw,22px);overflow-wrap:anywhere;line-height:1}.explore .grid:not(.pad){gap:3px}.explore .pad{grid-template-columns:repeat(3,clamp(39px,11vw,52px))}summary{cursor:pointer;font-weight:600}details{font-size:14px;color:#535363}.bar{position:sticky;top:0;z-index:3}.dial button{position:absolute;inset:34px;border:12px solid #242435;border-radius:50%;background:#dfdfeb}.dial i{position:absolute;inset:0;pointer-events:none}.dial i:before{content:'';display:block;width:8px;height:33px;background:coral;border-radius:6px;margin:auto}.line{height:30px;background:#c6efff;border-radius:20px;margin:14px auto;position:relative}.line b{position:absolute;transform:translateX(-50%)}input{accent-color:#ed5b39}#hold{touch-action:none;user-select:none;min-height:70px}label{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
-@media(max-width:1100px){#cards{grid-template-columns:repeat(3,1fr)}}@media(max-width:850px){#cards{grid-template-columns:repeat(2,1fr)}.heading{margin-top:30px}nav button{padding:9px 12px}}@media(max-width:680px){.heading{align-items:flex-start;flex-direction:column;gap:18px;margin:24px 0 18px}header .wrap{height:70px}#settings{font-size:0;gap:0;padding:11px}.brand{font-size:24px}#cards{gap:14px}.foot{font-size:16px;padding:12px}.foot small{font-size:12px}.go{display:none}.tag{top:7px;left:7px;font-size:10px;padding:3px 7px}.pic>svg{margin:22px 0 4px}.card{border-radius:16px}nav{width:100%}nav button{flex:1;font-size:14px;padding:8px 4px}#content{padding:14px;font-size:15px}.row{gap:6px}.row button{padding:9px 11px}h2{font-size:21px}}</style></head><body>
+@media(max-width:1100px){#cards{grid-template-columns:repeat(3,1fr)}}@media(max-width:850px){#cards{grid-template-columns:repeat(2,1fr)}.heading{margin-top:30px}nav button{padding:9px 12px}}@media(max-width:680px){.heading{align-items:flex-start;flex-direction:column;gap:18px;margin:24px 0 18px}header .wrap{height:70px}#settings{font-size:0;gap:0;padding:11px}.brand{font-size:24px}#cards{gap:14px}.foot{font-size:16px;padding:12px}.foot small{font-size:12px}.go{display:none}.tag{top:7px;left:7px;font-size:10px;padding:3px 7px}.pic>svg{margin:22px 0 4px}.card{border-radius:16px}nav{width:100%}nav button{flex:1;font-size:14px;padding:8px 4px}#content{padding:14px;font-size:15px}.row{gap:6px}.row button{padding:9px 11px}h2{font-size:21px}}</style><style>#arena{width:min(100%,29vh,290px);margin:auto;display:block;border-radius:16px}.aim,.tools{display:flex;align-items:center;justify-content:center;gap:12px;margin:10px auto}.aim input{width:min(45vw,220px)}.tools .pad{margin:0;grid-template-columns:repeat(3,43px)}.tools>div:last-child{display:grid;gap:10px}.tools button{min-height:40px}#zones{width:min(100%,31vh,275px);margin:auto;display:grid;grid-template-columns:repeat(5,1fr);border-radius:12px;overflow:hidden}#zones button{aspect-ratio:1;border:solid #242435;border-radius:0;padding:0;position:relative;font-size:23px;min-height:0;box-shadow:inset 0 0 0 .5px #24243535}#zones button:before{content:attr(data-zone);font-size:10px;position:absolute;top:2px;left:4px}#zones .selected{outline:3px solid #242435;outline-offset:-6px;box-shadow:inset 0 0 0 7px white}#content[data-view='1'] #zones button:not(.selected){visibility:hidden}#content[data-view='2'] .scene,#content[data-view='2'] #status,#content[data-view='2']>p{display:none}#content[data-view='2'] input{visibility:hidden}#content[data-view='2']{background:#161623;color:white}#content[data-view='2'] button:not(.primary){color:#242435}#content[data-view='2'] .choices [aria-pressed=true],#content[data-view='2'] details{color:white}#content:has(.scene) .choices{margin-bottom:6px}#content:has(.scene) .choices button{min-height:36px}#content:has(.scene) p{margin:6px 0 10px;font-size:14px}#content:has(.scene) #status{margin:6px 0;font-size:14px}#content:has(.scene) #reset{margin-top:0}#content:has(.scene) .row button{font-size:14px;padding:8px 11px}</style></head><body>
 <header><div class="wrap"><div class="brand"><svg viewBox="0 0 46 46" width="42"><rect width="46" height="46" rx="14" fill="#fc633f"/><path d="M9 21v5m7-11v16m7-22v28m7-20v12m7-9v6" stroke="white" stroke-width="4" stroke-linecap="round"/></svg>Sensoria</div><button id="settings">Impostazioni</button><button id="help" aria-label="Guida">?</button></div></header>
 <main class="wrap"><div class="heading"><h1>Sala giochi<span>.</span></h1><nav aria-label="Filtra i giochi"></nav></div><section id="cards"></section></main>
 <dialog><div class="bar"><h2></h2><button id="close" aria-label="Chiudi">×</button></div><div id="content"></div></dialog>
@@ -19,17 +19,19 @@ let h=[
 ()=>c(0,4,58,ink)+c(0,0,58,'#609ba1')+c(0,0,50,'#193b50')+seq(3,k=>c(0,0,14+k*14,'none','#60b6ac',1.5))+p('M0 -49v98M-49 0h98','none','#60b6ac',1.5)+p('M0 0L13 -46A48 48 0 0 1 41 -25Z','#278881','none')+p('M0 0L41 -25','none','#88ffd3',4)+c(0,0,4,aqua,'none')+c(25,-21,6,'#fdf880','none')+c(-20,17,4,aqua,'none'),
 ()=>p('M-81 19q13 10 27 0t27 0t27 0t27 0t27 0t27 0V40q-81 38 -162 0Z','#50c2ff','none')+p('M-60 1H61L36 31H-38Z',red)+p('M-47 15h95M-4 0v-62')+p('M4 -57L46 -9H4Z',white)+p('M-12 -46V-9H-49Z',gold)+p('M-78 31q13 10 26 0t26 0t26 0t26 0t26 0t26 0','none',ink,4)+p('M-52 46h24m44 -3h20','none',white,4),
 ()=>p('M-74 24Q0 -7 73 21Q59 59 -10 55Q-69 53 -74 24Z','#6fbf65')+p('M-47 24q10 -8 30 -1q-13 12 -30 1Z',ink)+p('M-32 24v-84M-31 -60l52 15l-52 15Z',red)+c(33,14,24,'#fffef3')+seq(6,j=>c(25+j%3*8,18+Math.floor(j/3)*7,2,'#b3b7c8','none')),
+()=>g('rotate(-10)',seq(8,j=>r(-65+j%4*33,-54+Math.floor(j/4)*24,31,21,5,[red,gold,aqua,white][(j+Math.floor(j/4))%4]))+p('M-42 45L4 2L58 43','none',ink,2)+seq(6,k=>c(-43+k*9,45-k*8,6,white))+spark(5,-3,1.3)),
+()=>g('rotate(9)',r(-56,-53,112,112,10,ink)+seq(9,j=>r(-54+j%3*36,-55+Math.floor(j/3)*36,36,36,4,[gold,gold,aqua,red,gold,aqua,red,red,aqua][j]))+seq(3,j=>g('translate('+[-36,36,0][j]+' '+[35,-37,-1][j]+')',p('M-8 9L-4 -5H4L8 9Z',white)+c(0,-7,6,white)))),
 ][i]();return `<svg viewBox="0 0 300 180" aria-hidden="true"><g transform="translate(150 96)" stroke="${ink}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><ellipse cy="54" rx="71" ry="8" fill="${ink}" opacity=".15" stroke="none"/>${spark(83,-43,1)}${spark(-89,15,.8)}${spark(92,30,.6)}${p('M-74 -35l-5 -8m11 1l-1 -7')} ${h}</g></svg>`}
 </script><script>const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)],rand=n=>Math.floor(Math.random()*n),range=n=>Array.from({length:n},(_,i)=>i),shuffle=a=>{for(let i=a.length-1;i;i--){let j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 // Canali disponibili: 1 tattile, 2 audio, 3 entrambi.
-const games=[['Il dungeon','Avventura e strategia','#d3c4ff',1],['Safecracker','Trova la combinazione','#ffcca0',3],['La centrale idraulica','Collega i tubi','#a9defa',1],['Il gomitolo','Sciogli gli incroci','#ffe098',1],['Sonar','Caccia al tesoro','#9ee5d5',1],['Il ruscello','Segui la corrente','#afd8ff',3],['Il golf delle distanze','Calibra il colpo','#c4e7a5',2]];
+const games=[['Il dungeon','Avventura e strategia','#d3c4ff',1],['Safecracker','Trova la combinazione','#ffcca0',3],['La centrale idraulica','Collega i tubi','#a9defa',1],['Il gomitolo','Sciogli gli incroci','#ffe098',1],['Sonar','Caccia al tesoro','#9ee5d5',1],['Il ruscello','Segui la corrente','#afd8ff',3],['Il golf delle distanze','Calibra il colpo','#c4e7a5',2],['Raffica','Mira e rompi i blocchi','#ffb9c3',3],['Territori','Un faro per zona','#c9c1ff',3]];
 const icons=['M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z','M8 11V5a1.6 1.6 0 0 1 3.2 0v7-9a1.6 1.6 0 0 1 3.2 0v9-7a1.6 1.6 0 0 1 3.2 0v8-4a1.6 1.6 0 0 1 3.2 0v7a7 7 0 0 1-7 6H12c-3 0-5-3-9-9q-1-4 3-2l2 3z','M3 17v-5a9 9 0 1 1 18 0v5M3 13h4v8H5q-2 0-2-2zM21 13h-4v8h2q2 0 2-2z','M5 12h14m-6 -6 6 6-6 6','M3 7h3m5 0h10M3 17h10m5 0h3M6 7a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M13 17a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0'];
 const icon=n=>`<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="${icons[n]}"/></svg>`;
 $('nav').innerHTML=['Tutti','Tattili','Uditivi'].map((x,i)=>`<button>${icon(i)}${x}</button>`).join('');$('#settings').innerHTML=icon(4)+'Impostazioni';
 $('#cards').innerHTML=games.map(([name,desc,col,type],i)=>`<button class="card" style="--color:${col}"><span class="pic"><span class="tag">${type===3?icon(1)+icon(2)+' Misto':type===1?icon(1)+' Tattile':icon(2)+' Uditivo'}</span>${art(i)}</span><span class="foot"><span>${name}<small>${desc}</small></span><span class="go">${icon(3)}</span></span></button>`).join('');
 all('nav button').forEach((b,k)=>b.onclick=()=>{all('nav button').forEach(t=>t.setAttribute('aria-pressed',t===b));all('.card').forEach((t,i)=>t.style.display=!k||(games[i][3]&k)?'':'none')});$('nav button').click();
 const dlg=$('dialog'),content=$('#content');let timer,ctx,keys={},ended,game,volume=.55,vibration=true;
-function clean(){clearInterval(timer);keys={};ended=false;if(ctx){ctx.close();ctx=null}if(navigator.vibrate)navigator.vibrate(0)}
+function clean(){clearInterval(timer);delete content.dataset.view;keys={};ended=false;if(ctx){ctx.close();ctx=null}if(navigator.vibrate)navigator.vibrate(0)}
 function modal(name,html,color='#f2efe9'){clean();dlg.style.setProperty('--color',color);$('h2').textContent=name;content.innerHTML=html;dlg.showModal();dlg.scrollTop=0}
 $('#close').onclick=()=>dlg.close();dlg.onclose=clean;dlg.onclick=e=>{if(e.target===dlg&& !dlg.matches(':hover'))dlg.close()};
 $('#help').onclick=()=>modal('Come giocare','<p>Scegli una scheda e segui le regole del gioco. Usa il mouse, il tocco o la tastiera. Esc chiude la partita.</p><p><b>Tattili</b> · Nei giochi misti puoi scegliere solo audio, solo vibrazione o entrambi. I segnali visivi simulano rilievi, scatti e direzioni. Sui dispositivi compatibili si aggiungono vibrazioni, senza vera resistenza fisica.</p><p><b>Uditivi</b> · Attiva l’audio e usa cuffie stereo, soprattutto per Il ruscello. Inizia a volume basso.</p>');
@@ -38,10 +40,10 @@ function buzz(t=25){if(vibration&&navigator.vibrate)navigator.vibrate(t)}
 const btn=(id,label,style='')=>`<button id="${id}" class="${style}">${label}</button>`,row=(...a)=>`<div class="row">${a.join('')}</div>`,grid=(n,h)=>`<div class="grid" style="grid-template-columns:repeat(${n},1fr)">${h}</div>`;
 function board(text,html){content.innerHTML=`<p>${text}</p>${html}<div role="status" id="status"></div>${btn('reset','Nuova partita')}`;$('#reset').onclick=()=>start(game,true)}
 function say(msg){$('#status').textContent=msg}
-function finish(msg){ended=true;clearInterval(timer);say(msg);all('#content button:not(#reset)').forEach(b=>b.disabled=true);if(games[game][3]===1)buzz([120,60,120,60,240])}
+function finish(msg){ended=true;clearInterval(timer);delete content.dataset.view;say(msg);all('#content button:not(#reset)').forEach(b=>b.disabled=true);if(games[game][3]===1)buzz([120,60,120,60,240])}
 function bind(id,fn,key){const b=$('#'+id);b.onclick=fn;if(key)keys[key]=()=>b.click()}
 document.onkeydown=e=>{if(dlg.open&&!ended&&Object.hasOwn(keys,e.key.toLowerCase())){e.preventDefault();keys[e.key.toLowerCase()](e)}};
-function start(i,fresh=false){game=i;modal(games[i][0],'',games[i][2]);if(games[i][3]&2){ctx=new AudioContext();ctx.resume()}[dungeon,safe,pipes,strings,sonar,river,golf][i](fresh)}
+function start(i,fresh=false){game=i;modal(games[i][0],'',games[i][2]);if(games[i][3]&2){ctx=new AudioContext();ctx.resume()}[dungeon,safe,pipes,strings,sonar,river,golf,volley,territories][i](fresh)}
 function choices(label,options,selected,change){
  const group=document.createElement('div');group.className='choices';group.role='group';group.ariaLabel=label;
  group.innerHTML=options.map(x=>'<button>'+x+'</button>').join('');
@@ -147,5 +149,113 @@ function river(){
  function steer(d){if(!running)return;x+=.29*d;if(Math.abs(x)>=1){running=false;draw();if(signals.audio)tone(0,.6,.6);if(signals.tactile)buzz(550);finish(`Hai toccato la riva dopo ${meters} m.`)}else draw()}
  bind('left',()=>steer(-1),'arrowleft');bind('right',()=>steer(1),'arrowright');bind('run',()=>{running=!running;if(!running&&signals.tactile)buzz(0);nextPulse=0;$('#run').textContent=running?'Pausa':'Riprendi';draw()},' ');
  timer=setInterval(()=>{if(!running)return;if(meters>=change){change=meters+120+rand(120);drift=(.0028+Math.random()*.0018)*(rand(2)?-1:1)}meters++;x+=drift;steer(0)},100);draw()
+}
+</script><script>function sensory(refresh){
+ const mode=feedback(refresh);
+ choices('Vista',['Completa','Parziale','Al buio'],0,i=>{content.dataset.view=i;refresh()});
+ const first=content.firstElementChild;first.after(content.querySelector('p'));first.before(content.querySelector('[aria-label="Segnali"]'));
+ return (hz,pattern,pan=0,duration=.16)=>{if(mode.audio)tone(hz,duration,.42,0,pan);if(mode.tactile)buzz(pattern)}
+}
+function volley(){
+ const W=7,H=9;
+ let angle=0,startX=3.5,count=10,level=1,score=0,field=[],balls=[],waiting=0,first=null,tick=0,phase='',hits=[],target=-1;
+ function newLine(){let line=range(W).fill(0),places=shuffle(range(W));line[places.pop()]=-1;for(let i=0;i<3+(level%2);i++)line[places.pop()]=level+rand(level+4);return line}
+ field=[newLine(),newLine(),newLine(),...range(H-3).map(()=>range(W).fill(0))];
+ board('Mira con ← → o il cursore. Prova il tiro con A, poi lancia con B. Non far arrivare i blocchi in fondo.',`<canvas id="arena" class="scene" width="560" height="720" aria-label="Campo di tiro"></canvas>
+ <div class="aim">${btn('left','←')}<input type="range" id="aim" aria-label="Angolo di tiro" min="-75" max="75" value="0">${btn('right','→')}</div>`+row(btn('try','A · Esplora'),btn('shoot','B · Lancia','primary'))+`<details><summary>Guida ai segnali</summary>La mira indica il primo blocco: più è vicino, più lungo è l’impulso. Un doppio scatto segnala un cambio di bersaglio. Durante la prova senti i rimbalzi in stereo: tic breve sul muro, colpo grave e lungo sui blocchi resistenti. Il +1 dà una pallina dal prossimo turno. Nella raffica gli urti si raggruppano: due impulsi per la distruzione, tre per il bonus. Premi di nuovo A per interrompere la prova.</details>`);
+ const canvas=$('#arena'),g=canvas.getContext('2d'),signal=sensory(()=>draw());g.scale(80,80);
+ function ball(){const a=angle*Math.PI/180;return {x:startX,y:H-.08,dx:Math.sin(a),dy:-Math.cos(a),life:0}}
+ function at(x,y){return field[Math.floor(y)]?.[Math.floor(x)]||0}
+ // Stessa fisica per il mirino, la sonda e la raffica. Solo la raffica modifica i blocchi.
+ function advance(b,real,notify){
+  const nx=b.x+b.dx*.04,ny=b.y+b.dy*.04;
+  if(ny>=H||++b.life>3400)return false;
+  if(nx<=0||nx>=W||ny<=0){if(nx<=0||nx>=W)b.dx*=-1;if(ny<=0)b.dy*=-1;notify('wall',b.x);return true}
+  const v=at(nx,ny),r=Math.floor(ny),c=Math.floor(nx);
+  if(v>0){
+   if(at(nx,b.y)>0||at(b.x,ny)<=0&&Math.floor(nx)!==Math.floor(b.x))b.dx*=-1;else b.dy*=-1;
+   if(real)field[r][c]--;
+   if(real&&v===1){score++;notify('break',b.x,v,r*W+c)}else notify('hit',b.x,v,r*W+c);
+  }else{
+   if(v<0&&(Math.floor(b.y)!==r||Math.floor(b.x)!==c)){if(real){field[r][c]=0;count++}notify('bonus',b.x)}
+   b.x=nx;b.y=ny
+  }return true
+ }
+ function preview(){let b=ball(),points=[],id=-1;while(b.life<1200&&id<0){if(!advance(b,false,(kind,x,v,k)=>{if(kind==='hit')id=k}))break;if(b.life%8===0)points.push([b.x,b.y])}return {id,points}}
+ let path=preview();target=path.id;
+ function dot(x,y,r,color){g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
+ function draw(){
+  const partial=content.dataset.view==='1';g.fillStyle='#242435';g.fillRect(0,0,W,H);g.textAlign='center';g.textBaseline='middle';g.font='bold .42px Arial';
+  field.forEach((line,y)=>line.forEach((v,x)=>{if(!v||partial&&y*W+x!==target)return;
+   g.fillStyle=v<0?'#77e4c9':v<=4?'#ffe098':v<=9?'#ff9b80':'#c8baff';g.beginPath();g.roundRect(x+.05,y+.05,.9,.9,.16);g.fill();g.fillStyle='#242435';g.fillText(v<0?'+1':v,x+.5,y+.52)
+  }));
+  if(!phase)path.points.forEach(([x,y])=>dot(x,y,.04,'white'));
+  balls.forEach(b=>dot(b.x,b.y,.09,phase==='probe'?'#ffcc42':'white'));dot(startX,H-.1,.12,'#ff6449');
+  say(`Turno ${level} · ${angle}° · ${count} palline · ${score} distrutti${phase==='probe'?' · Prova':phase?' · In volo':''}`)
+ }
+ function aim(a){if(phase||ended)return;angle=Math.max(-75,Math.min(75,a));$('#aim').value=angle;path=preview();let len=path.id<0?12:Math.max(20,130-path.points.length*3);signal(path.id!==target?960:angle===0?700:410,path.id!==target?[len,40,25]:len,angle/75);target=path.id;draw()}
+ function sound(){if(!hits.length)return;let event=hits.find(e=>e[0]==='bonus')||hits.find(e=>e[0]==='break')||hits.find(e=>e[0]==='hit')||hits[0];let [kind,x,v]=event,pan=x/W*2-1;
+  if(kind==='bonus')signal(1450,[25,30,25,30,25],pan,.28);else if(kind==='break')signal(780,[45,35,45],pan);else if(kind==='wall')signal(1050,12,pan,.05);else signal(Math.max(140,650-42*v),phase==='probe'?Math.min(150,25+10*v):Math.min(100,hits.length*20),pan);hits=[]
+ }
+ function stop(){clearInterval(timer);phase='';balls=[];hits=[];all('.aim>* ,#shoot,#try').forEach(el=>el.disabled=false);$('#try').textContent='A · Esplora';draw()}
+ function launch(test){if(phase==='probe'&&test){stop();return}if(phase)return;
+  phase=test?'probe':'fire';first=null;tick=0;waiting=test?1:count;
+  all('.aim>*,#shoot').forEach(el=>el.disabled=true);$('#try').disabled=!test;if(test)$('#try').textContent='A · Ferma';
+  timer=setInterval(()=>{
+   if(waiting&&tick%3===0){balls.push(ball());waiting--}
+   for(let j=0;j<(test?3:7);j++)balls=balls.filter(b=>{if(advance(b,!test,(...e)=>hits.push(e)))return true;first??=b.x;return false});
+   if(test||tick%8===0)sound();tick++;draw();if(waiting||balls.length)return;
+   if(test){stop();signal(320,90);return}
+   startX=Math.max(.15,Math.min(W-.15,first));level++;field.pop();field.unshift(newLine());path=preview();target=path.id;stop();
+   if(field.at(-1).some(v=>v>0)){signal(95,600,0,.7);finish(`Fine al turno ${level-1} · ${score} blocchi distrutti`)}else signal(205,230,0,.4)
+  },16)
+ }
+ $('#aim').oninput=e=>aim(+e.target.value);bind('left',()=>aim(angle-1),'arrowleft');bind('right',()=>aim(angle+1),'arrowright');bind('try',()=>launch(true),'a');bind('shoot',()=>launch(false),'b');draw()
+}
+
+// Tutte le disposizioni senza contatto, una posizione per riga e colonna.
+function layouts(prefix=[]){if(prefix.length===5)return [prefix];return range(5).filter(c=>!prefix.includes(c)&&(!prefix.length||Math.abs(c-prefix.at(-1))>1)).flatMap(c=>layouts([...prefix,c]))}
+const validLayouts=layouts().map(a=>a.map((c,r)=>r*5+c));
+function zones(){
+ for(;;){let z=range(25).fill(-1);validLayouts[rand(validLayouts.length)].forEach((cell,j)=>z[cell]=j);
+  for(let n=5;n<25;n++){
+   const edges=[];z.forEach((v,i)=>{if(v>=0)for(let d=0;d<4;d++){const j=step(i,d,5);if(z[j]===-1)edges.push([j,v])}});
+   const [cell,group]=edges[rand(edges.length)];z[cell]=group
+  }
+  if(validLayouts.filter(a=>new Set(a.map(i=>z[i])).size===5).length===1){const order=shuffle(range(5));return z.map(v=>order[v])}
+ }
+}
+function territories(){
+ const z=zones(),cells=range(25),state=cells.map(()=>0),colors=['#ffd585','#a9deff','#ffb8ad','#95e3cc','#cfc0ff'];let cursor=0,scan=-1;
+ board('Metti un faro in ogni zona, riga e colonna. I fari non possono toccarsi, nemmeno in diagonale.',`<div id="zones" class="scene">${seq(25,i=>btn('z'+i,''))}</div><div class="tools">${pad('◎')}<div>${btn('mark','● Faro','primary')}${btn('cross','× Escludi')}</div></div>`+row(btn('line','Riga'),btn('column','Colonna'),btn('area','Zona'),btn('near','Intorno'))+`<details><summary>Comandi, segnali e mascherine</summary>Frecce per muoverti, Spazio per il faro, X per escludere. Un doppio impulso segnala un confine, uno lungo il bordo. ◎ o I identifica la zona (da 1 a 5 impulsi). R, C, Z e V leggono riga, colonna, zona e vicini, da sinistra a destra e dall’alto in basso. Ogni zona ha un tono e un numero di impulsi; un clic secco indica ×, un battito il faro. Tre impulsi rapidi: conflitto. Le mascherine riproducono il puzzle corrente, senza soluzione.${row(btn('paper','Carta · SVG'),btn('model','Rilievi · OpenSCAD'))}</details>`);
+ const signal=sensory(()=>{cancel();draw()});
+ const group=i=>z[i]+1,zone=i=>'ABCDE'[z[i]],r=i=>Math.floor(i/5),c=i=>i%5;
+ const description=i=>`R${r(i)+1} C${c(i)+1} · Zona ${zone(i)} · ${['Libera','Faro','Esclusa'][state[i]]}`;
+ function draw(text=''){
+  cells.forEach(i=>{const el=$('#z'+i);el.style.background=colors[z[i]];el.classList.toggle('selected',i===(scan<0?cursor:scan));el.ariaLabel=description(i);el.textContent=['', '●','×'][state[i]];el.dataset.zone=zone(i);el.style.borderWidth=range(4).map(d=>z[step(i,d,5)]===z[i]?'0':'2px').join(' ')});
+  say(text||description(scan<0?cursor:scan))
+ }
+ function cancel(){clearInterval(timer);scan=-1}
+ function inspect(i,identity=false){const k=group(i),pan=(c(i)-2)/2;
+  if(identity||!state[i])signal(240+105*k,range(2*k-1).map(()=>65),pan,.33);
+  else if(state[i]===1)signal(1080,[130,70,130],pan,.45);else signal(0,220,pan,.09)
+ }
+ function move(i){cancel();if(i<0){signal(115,400);draw('Bordo della griglia');return}const change=z[i]!==z[cursor];cursor=i;signal(change?850:470,change?[35,45,35]:30,(c(i)-2)/2);draw()}
+ function mark(value){cancel();const i=cursor;
+  if(value===1&&state[i]!==1&&cells.some(j=>state[j]===1&&(z[i]===z[j]||r(i)===r(j)||c(i)===c(j)||Math.abs(r(i)-r(j))===1&&Math.abs(c(i)-c(j))===1))){signal(110,[55,50,55,50,55]);draw('Conflitto con un altro faro');return}
+  state[i]=state[i]===value?0:value;inspect(i);draw();
+  if(state.filter(v=>v===1).length===5){signal(800,[160,80,160,80,400],0,.8);finish('Cinque fari, cinque territori. Risolto!')}
+ }
+ function read(list){cancel();const next=()=>{if(!list.length){cancel();draw();return}scan=list.shift();inspect(scan);draw()};next();timer=setInterval(next,800)}
+ arrows(d=>move(step(cursor,d,5)));cells.forEach(i=>bind('z'+i,()=>move(i)));
+ bind('center',()=>{cancel();inspect(cursor,true);draw()},'i');bind('mark',()=>mark(1),' ');bind('cross',()=>mark(2),'x');
+ bind('line',()=>read(cells.filter(i=>r(i)===r(cursor))),'r');bind('column',()=>read(cells.filter(i=>c(i)===c(cursor))),'c');bind('area',()=>read(cells.filter(i=>z[i]===z[cursor])),'z');bind('near',()=>read(cells.filter(i=>i!==cursor&&Math.abs(c(i)-c(cursor))<=1&&Math.abs(r(i)-r(cursor))<=1)),'v');
+ function download(model){let svg='',scad='// Mascherina 104 x 104 mm, passo 20 mm. Fori da 15 mm.\n$fn=64;\ndifference(){cube([104,104,1.6]);for(x=[12:20:92],y=[12:20:92])translate([x,y,-1])cylinder(d=15,h=4);}\n';
+  function wall(x,y,w,h){svg+=`<rect x="${x-1}" y="${y-1}" width="${w+2}" height="${h+2}"/>`;scad+=`translate([${x-1},${103-y-h},1.5])cube([${w+2},${h+2},2.1]);\n`}
+  cells.forEach(i=>{let x=2+c(i)*20,y=2+r(i)*20;svg+=`<rect x="${x}" y="${y}" width="20" height="20" fill="${colors[z[i]]}" stroke="#444" stroke-width=".15"/><circle cx="${x+10}" cy="${y+10}" r="7.5" fill="white"/>`});
+  cells.forEach(i=>{let x=2+c(i)*20,y=2+r(i)*20;if(z[step(i,0,5)]!==z[i])wall(x,y,20,0);if(z[step(i,3,5)]!==z[i])wall(x,y,0,20)});wall(102,2,0,100);wall(2,102,100,0);
+  const a=document.createElement('a');a.download='Territori.'+(model?'scad':'svg');a.href=URL.createObjectURL(new Blob([model?scad:`<svg xmlns="http://www.w3.org/2000/svg" width="104mm" height="104mm" viewBox="0 0 104 104">${svg}</svg>`],{type:model?'text/plain':'image/svg+xml'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ }
+ bind('paper',()=>download(false));bind('model',()=>download(true));draw()
 }
 </script></body></html>
